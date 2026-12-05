@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: campus-faq-assistant
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: CAMPUS_PRODUCTION
+        value: "1"
+      - key: CAMPUS_REQUIRE_CLOUD
+        value: "1"
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_STORAGE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: campus-media
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: DEEPSEEK_MODEL
+        value: deepseek-chat
+      - key: OCR_LANG
+        value: eng+chi_sim

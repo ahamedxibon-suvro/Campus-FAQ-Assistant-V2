@@ -1,0 +1,9 @@
+{% extends 'layout.html' %}{% block title %}Support #{{thread.id}}{% endblock %}{% block body %}
+<a class="quiet-link" href="{{ '/support' if session.user_id else '/contact' }}" data-en="← Support inbox" data-cn="← 服务收件箱">← Support inbox</a>
+<h1>{{thread.subject or thread.name}}</h1><div class="surface">
+<p class="ticket-meta">#{{thread.id}} · {{thread.account or thread.name}} {% if thread.owner_id %} · ID {{thread.owner_id}}{% endif %} · {{thread.email}}</p>
+<article class="thread-post"><header>{{thread.name}} <time data-utc="{{thread.created_at}}">{{thread.created_at}} UTC</time></header><p>{{thread.message}}</p></article>
+{% for r in replies %}<article class="thread-post {{'staff-post' if r.is_staff}}"><header>{{r.author}}{% if r.is_staff %} · <span data-en="Support team" data-cn="服务团队">Support team</span>{% endif %} <time data-utc="{{r.created_at}}">{{r.created_at}} UTC</time></header><p>{{r.body}}</p></article>{% endfor %}
+<form data-save="/api/support/{{thread.id}}/reply"><label><span data-en="Your reply" data-cn="回复内容">Your reply</span><textarea name="message" rows="3" maxlength="5000" required></textarea></label><button data-en="Send reply" data-cn="发送回复">Send reply</button></form>
+{% if guest_link %}<details><summary data-en="Private link to this conversation" data-cn="本会话的专属链接">Private link to this conversation</summary><input class="guest-url" readonly value="{{guest_link}}" onclick="this.select()" aria-label="Private conversation link"></details>{% endif %}
+<p id="formStatus" role="status"></p></div>{% endblock %}

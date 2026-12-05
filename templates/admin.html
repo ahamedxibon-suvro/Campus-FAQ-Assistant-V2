@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard — {{ uni.name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <style>
+        body { height: auto; overflow-y: auto; padding-bottom: 40px; }
+
+        .admin-wrap {
+            width: 100%;
+            max-width: 1500px;
+            margin: 0 auto;
+            padding: 30px 40px;
+        }
+        @media (max-width: 768px) { .admin-wrap { padding: 20px; } }
+
+        .admin-title {
+            font-size: 1.9rem;
+            font-weight: 800;
+            margin-bottom: 24px;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.02em;
+        }
+
+        /* STATS */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 18px;
+            margin: 0 0 30px;
+        }
+        .stat-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 22px;
+            text-align: center;
+            transition: all .3s;
+        }
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--primary);
+        }
+        .stat-card .num {
+            font-size: 2.4rem;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            line-height: 1;
+        }
+        .stat-card .lbl {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            margin-top: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+
+        /* ADMIN GRID */
+        .admin-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 22px;
+            margin-bottom: 22px;
+        }
+        @media (max-width: 1200px) { .admin-grid { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 800px) { .admin-grid { grid-template-columns: 1fr; } }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+        }
+        .card h3 {
+            margin-bottom: 16px;
+            color: var(--accent);
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .btn-mini {
+            padding: 10px 16px;
+            border-radius: var(--radius-sm);
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.82rem;
+            transition: all .25s;
+        }
+        .btn-mini.primary {
+            background: var(--gradient-primary);
+            color: #fff;
+            box-shadow: var(--shadow-glow);
+        }
+        .btn-mini.primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6); }
+        .btn-mini.danger { background: rgba(248,113,113,0.1); color: var(--red); border: 1px solid rgba(248,113,113,0.3); padding: 6px 12px; font-size: 0.75rem; }
+        .btn-mini.danger:hover { background: rgba(248,113,113,0.2); }
+        .btn-mini.warning { background: rgba(251,191,36,0.1); color: var(--yellow); border: 1px solid rgba(251,191,36,0.3); padding: 6px 12px; font-size: 0.75rem; }
+        .btn-mini.warning:hover { background: rgba(251,191,36,0.2); }
+        .btn-mini.success { background: rgba(52,211,153,0.1); color: var(--green); border: 1px solid rgba(52,211,153,0.3); padding: 6px 12px; font-size: 0.75rem; }
+        .btn-mini.success:hover { background: rgba(52,211,153,0.2); }
+        .btn-mini.info { background: rgba(139,92,246,0.1); color: var(--primary-light); border: 1px solid rgba(139,92,246,0.3); padding: 6px 12px; font-size: 0.75rem; }
+        .btn-mini.info:hover { background: rgba(139,92,246,0.2); }
+
+        .input-box {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--bg-elevated);
+            color: var(--text);
+            outline: none;
+            font-family: inherit;
+            box-sizing: border-box;
+            font-size: 0.9rem;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        .input-box:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+        }
+
+        .data-list {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 320px;
+            padding-right: 6px;
+        }
+        .table-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--border);
+            padding: 10px 0;
+            font-size: 0.85rem;
+            color: var(--text);
+        }
+        .table-row:last-child { border-bottom: none; }
+        .row-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+        /* FAQ */
+        .faq-search { display: flex; gap: 8px; margin-bottom: 14px; }
+        .faq-search input { flex: 1; }
+        .faq-item {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+            margin-bottom: 10px;
+            transition: all .2s;
+        }
+        .faq-item:hover { border-color: var(--primary); }
+        .faq-item .faq-q { font-weight: 700; color: var(--text); margin-bottom: 4px; font-size: 0.88rem; }
+        .faq-item .faq-q-cn { color: var(--primary-light); font-size: 0.8rem; margin-bottom: 6px; }
+        .faq-item .faq-a { color: var(--text-muted); font-size: 0.82rem; line-height: 1.5; margin-bottom: 8px; }
+        .faq-item .faq-meta { font-size: 0.7rem; color: var(--text-dim); margin-bottom: 8px; }
+
+        /* MODAL */
+        .modal-overlay {
+            display: none;
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(6px);
+            z-index: 1000;
+            justify-content: center; align-items: center;
+            padding: 20px;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-box {
+            background: var(--panel);
+            padding: 24px;
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 600px;
+            border: 1px solid var(--border);
+            color: var(--text);
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: modalIn .3s ease;
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .modal-box h3 { margin-bottom: 20px; color: var(--accent); font-size: 1.1rem; }
+        .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+        .modal-actions button { flex: 1; padding: 12px; border-radius: var(--radius-sm); border: none; cursor: pointer; font-weight: 700; }
+        .btn-cancel { background: var(--bg-elevated); color: var(--text); border: 1px solid var(--border) !important; }
+        .btn-submit { background: var(--gradient-primary); color: #fff; }
+
+        .chart-container { width: 100%; height: 300px; margin-top: 10px; }
+
+        /* TOAST */
+        .toast {
+            position: fixed;
+            top: 20px; right: 20px;
+            padding: 14px 22px;
+            border-radius: var(--radius-sm);
+            color: #fff;
+            font-weight: 700;
+            z-index: 2000;
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: .3s;
+            font-size: 0.88rem;
+            box-shadow: var(--shadow-lg);
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { background: var(--green); }
+        .toast.error { background: var(--red); }
+    </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/campus.css') }}">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    {% include 'nav.html' %}
+
+    <div class="admin-wrap">
+        <h2 class="admin-title" data-en="📊 Admin Dashboard" data-cn="📊 管理面板">📊 Admin Dashboard</h2>
+
+        <!-- STATS -->
+        <div class="stats-grid">
+            <div class="stat-card"><div class="num">{{ total_users }}</div><div class="lbl" data-en="Users" data-cn="用户数">Users</div></div>
+            <div class="stat-card"><div class="num">{{ total_sessions }}</div><div class="lbl" data-en="Chat Sessions" data-cn="聊天会话">Chat Sessions</div></div>
+            <div class="stat-card"><div class="num">{{ total_messages }}</div><div class="lbl" data-en="Messages" data-cn="消息数">Messages</div></div>
+            <div class="stat-card"><div class="num">{{ total_faqs }}</div><div class="lbl" data-en="FAQ Entries" data-cn="FAQ条目">FAQ Entries</div></div>
+        </div>
+
+        <a class="inbox-launch" href="/support"><span aria-hidden="true">✉</span><strong data-en="Support inbox" data-cn="服务收件箱">Support inbox</strong><b data-count="support" hidden></b><span aria-hidden="true">→</span></a>
+<div class="admin-columns"><div class="admin-stack"><div class="card" style="border-top: 3px solid var(--primary); grid-column: span 2;">
+                <h3 data-en="🤖 FAQ Management" data-cn="🤖 FAQ 管理">🤖 FAQ Management</h3>
+                <div class="faq-search">
+                    <input type="text" id="faqSearch" class="input-box" placeholder="Search FAQ..."
+                           data-en-ph="Search FAQ..." data-cn-ph="搜索FAQ...">
+                    <button class="btn-mini primary" onclick="openFaqModal()" data-en="+ Add FAQ" data-cn="+ 添加FAQ">+ Add FAQ</button>
+                </div>
+                <div class="data-list" id="faqList" style="max-height: 460px;">
+                    <div style="color: var(--text-dim); font-size: 0.85rem;">Loading FAQs...</div>
+                </div>
+            </div><div class="card" style="border-top: 3px solid var(--yellow); height: max-content;">
+                <h3 data-en="⏰ Exam Countdown" data-cn="⏰ 考试倒计时">⏰ Exam Countdown</h3>
+                <div class="form-group">
+                    <label style="color: var(--text-muted); font-size: 0.82rem;" data-en="Set Exam Date" data-cn="设置考试日期">Set Exam Date</label>
+                    <input type="date" id="examDateInput" class="input-box" value="{{ exam_date_val }}">
+                    <button onclick="updateExamDate()" class="btn-mini primary" style="align-self: flex-start;" data-en="Save Date" data-cn="保存日期">Save Date</button>
+                </div>
+            </div><div class="card" style="border-top: 3px solid var(--yellow); grid-column: span 2;">
+                <h3 data-en="🔍 Manage Lost & Found" data-cn="🔍 管理失物招领">🔍 Manage Lost & Found</h3>
+                <div class="data-list" id="adminLostFoundList" style="max-height: 320px;">
+                    <div style="color: var(--text-dim); font-size: 0.85rem;">Loading...</div>
+                </div>
+            </div></div><div class="admin-stack"><div class="card" style="border-top: 3px solid var(--pink);">
+                <h3 data-en="👥 Manage Users" data-cn="👥 管理用户">👥 Manage Users</h3>
+                <input type="text" id="userSearch" class="input-box" placeholder="Search username..."
+                       data-en-ph="Search username..." data-cn-ph="搜索用户名..." style="margin-bottom: 10px;">
+                <div class="data-list" id="userList" style="max-height: 460px;">
+                    {% for u in users_list %}
+                    <div class="table-row" data-username="{{ u.username|lower }}">
+                        <span>👤 <b>{{ u.username }}</b> {% if u.is_admin %}<span style="color: var(--primary-light);">(Admin)</span>{% endif %}</span>
+                        <div class="row-actions">
+                            {% if not u.is_admin %}
+                                {% if u.is_blocked %}
+                                <button class="btn-mini success" onclick="toggleBlock({{ u.id }})" data-en="Unblock" data-cn="解除封锁">Unblock</button>
+                                {% else %}
+                                <button class="btn-mini warning" onclick="toggleBlock({{ u.id }})" data-en="Block" data-cn="封锁">Block</button>
+                                {% endif %}
+                                <button class="btn-mini danger" onclick="deleteUser({{ u.id }})" data-en="Delete" data-cn="删除">Delete</button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div><div class="card" style="border-top: 3px solid var(--green);">
+                <h3 data-en="📅 Manage Calendar" data-cn="📅 管理校历">📅 Manage Calendar</h3>
+                <div class="form-group">
+                    <select id="calSemester" class="input-box">
+                        <option value="1">First Semester</option>
+                        <option value="2">Second Semester</option>
+                    </select>
+                    <input type="text" id="calEvent" class="input-box" placeholder="Event Title (EN)">
+                    <input type="text" id="calEventCn" class="input-box" placeholder="Event Title (CN)">
+                    <input type="text" id="calDate" class="input-box" placeholder="Date (e.g., Aug 31 - Sep 4)">
+                    <button onclick="addCalendarEvent()" class="btn-mini primary" style="align-self: flex-start;" data-en="+ Add Event" data-cn="+ 添加事件">+ Add Event</button>
+                </div>
+                <div class="data-list" style="max-height: 220px;">
+                    {% for c in calendar %}
+                    <div class="table-row">
+                        <span><b>Sem {{ c.semester }}</b> | {{ c.date }} — {{ c.event }}</span>
+                        <button onclick="deleteData('calendar', {{ c.id }})" class="btn-mini danger">Delete</button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div></div><div class="admin-stack"><div class="card" style="border-top: 3px solid var(--accent);">
+                <h3 data-en="📢 Manage Notices" data-cn="📢 管理公告">📢 Manage Notices</h3>
+                <div class="form-group">
+                    <input type="text" id="nTitle" class="input-box" placeholder="Notice Title (EN)">
+                    <input type="text" id="nTitleCn" class="input-box" placeholder="Notice Title (CN)">
+                    <textarea id="nDescription" class="input-box" rows="3" placeholder="Notice details (EN)"></textarea>
+                    <textarea id="nDescriptionCn" class="input-box" rows="3" placeholder="公告详情（中文）"></textarea>
+                    <input type="text" id="nLink" class="input-box" placeholder="Link (Optional)">
+                    <input type="date" id="nDate" class="input-box">
+                    <button onclick="addData('notice')" class="btn-mini primary" style="align-self: flex-start;" data-en="+ Add Notice" data-cn="+ 添加公告">+ Add Notice</button>
+                </div>
+                <div class="data-list">
+                    {% for n in notices %}
+                    <div class="table-row">
+                        <span><b>{{ n.date }}</b> — {{ n.title }}</span>
+                        <button onclick="deleteData('notice', {{ n.id }})" class="btn-mini danger">Delete</button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div><div class="card" style="border-top: 3px solid var(--red);">
+                <h3 data-en="🚨 Emergency Contacts" data-cn="🚨 紧急联系人">🚨 Emergency Contacts</h3>
+                <div class="form-group">
+                    <input type="text" id="eName" class="input-box" placeholder="Name (e.g., Police)">
+                    <input type="text" id="eNumber" class="input-box" placeholder="Phone Number">
+                    <input type="text" id="eIcon" class="input-box" placeholder="Icon Emoji (e.g., 🚓)">
+                    <button onclick="addData('emergency')" class="btn-mini primary" style="align-self: flex-start;" data-en="+ Add Contact" data-cn="+ 添加联系人">+ Add Contact</button>
+                </div>
+                <div class="data-list">
+                    {% for e in emergency %}
+                    <div class="table-row">
+                        <span><b>{{ e.icon }} {{ e.name }}</b> — {{ e.number }}</span>
+                        <button onclick="deleteData('emergency', {{ e.id }})" class="btn-mini danger">Delete</button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div><div class="card" style="border-top: 3px solid var(--primary);">
+            <h3 data-en="📈 Traffic Analytics (Last 14 Days)" data-cn="📈 流量分析 (最近14天)">📈 Traffic Analytics (Last 14 Days)</h3>
+            <div class="chart-container">
+                {% for day in daily %}<div class="traffic-row"><time>{{ day.d }}</time><meter min="0" max="{{ daily|map(attribute='cnt')|max }}" value="{{ day.cnt }}"></meter><b>{{ day.cnt }}</b></div>{% else %}<p data-en="No chat activity yet." data-cn="暂无聊天记录。">No chat activity yet.</p>{% endfor %}
+            </div>
+        </div></div></div></div>
+    <!-- FAQ MODAL -->
+    <div class="modal-overlay" id="faqModal">
+        <div class="modal-box">
+            <h3 id="faqModalTitle">Add FAQ</h3>
+            <input type="hidden" id="faqId">
+            <div class="form-group">
+                <label style="color: var(--text-muted); font-size: 0.82rem;">Category (EN)</label>
+                <input type="text" id="faqCategory" class="input-box" placeholder="e.g., Admission">
+            </div>
+            <div class="form-group">
+                <label style="color: var(--text-muted); font-size: 0.82rem;">Category (CN)</label>
+                <input type="text" id="faqCategoryCn" class="input-box" placeholder="例如：招生">
+            </div>
+            <div class="form-group">
+                <label style="color: var(--text-muted); font-size: 0.82rem;">Question (EN) *</label>
+                <input type="text" id="faqQuestion" class="input-box" placeholder="English question">
+            </div>
+            <div class="form-group">
+                <label style="color: var(--text-muted); font-size: 0.82rem;">Question (CN)</label>
+                <input type="text" id="faqQuestionCn" class="input-box" placeholder="中文问题">
+            </div>
+            <div class="form-group">
+                <label style="color: var(--text-muted); font-size: 0.82rem;">Answer (EN) *</label>
+                <textarea id="faqAnswer" class="input-box" rows="4" placeholder="English answer"></textarea>
+            </div>
+            <div class="form-group">
+                <label style="color: var(--text-muted); font-size: 0.82rem;">Answer (CN)</label>
+                <textarea id="faqAnswerCn" class="input-box" rows="4" placeholder="中文答案"></textarea>
+            </div>
+            <div class="form-group">
+                <label style="color: var(--text-muted); font-size: 0.82rem;">Keywords (comma separated)</label>
+                <input type="text" id="faqKeywords" class="input-box" placeholder="admission, apply, enrollment">
+            </div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeFaqModal()" data-en="Cancel" data-cn="取消">Cancel</button>
+                <button class="btn-submit" id="faqSaveBtn" onclick="saveFaq()" data-en="Save" data-cn="保存">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <!-- SCRIPTS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        // ============ CHART DATA (safe) ============
+
+        // ============ TOAST ============
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = `toast ${type} show`;
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        // ============ ESCAPE ============
+        function escapeHtml(str) {
+            if (str == null) return '';
+            const d = document.createElement('div');
+            d.textContent = String(str);
+            return d.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+        }
+
+        // ============ USER SEARCH ============
+        document.getElementById('userSearch').addEventListener('input', (e) => {
+            const q = e.target.value.toLowerCase().trim();
+            document.querySelectorAll('#userList .table-row').forEach(row => {
+                const uname = row.dataset.username || '';
+                row.style.display = (!q || uname.includes(q)) ? 'flex' : 'none';
+            });
+        });
+
+        // ============ FAQ MANAGEMENT ============
+        let allFaqs = [];
+
+        async function loadFaqs() {
+            try {
+                const res = await fetch('/admin/api/faqs');
+                if (!res.ok) throw new Error('Failed');
+                const data = await res.json();
+                allFaqs = data.faqs || [];
+                renderFaqs();
+            } catch (e) {
+                document.getElementById('faqList').innerHTML = '<div style="color: var(--red);">Failed to load FAQs.</div>';
+            }
+        }
+
+        function renderFaqs() {
+            const list = document.getElementById('faqList');
+            const q = (document.getElementById('faqSearch').value || '').toLowerCase().trim();
+            const filtered = allFaqs.filter(f => {
+                if (!q) return true;
+                return (f.question || '').toLowerCase().includes(q)
+                    || (f.question_cn || '').toLowerCase().includes(q)
+                    || (f.category || '').toLowerCase().includes(q)
+                    || (f.keywords || '').toLowerCase().includes(q);
+            });
+
+            if (filtered.length === 0) {
+                list.innerHTML = '<div style="color: var(--text-dim); font-size: 0.85rem;">No FAQs found.</div>';
+                return;
+            }
+
+            list.innerHTML = filtered.map(f => `
+                <div class="faq-item">
+                    <div class="faq-q">${escapeHtml(f.question)}</div>
+                    ${f.question_cn ? `<div class="faq-q-cn">${escapeHtml(f.question_cn)}</div>` : ''}
+                    <div class="faq-a">${escapeHtml((f.answer || '').substring(0, 120))}${(f.answer || '').length > 120 ? '...' : ''}</div>
+                    <div class="faq-meta">📁 ${escapeHtml(f.category || 'Uncategorized')} · 🔑 ${escapeHtml(f.keywords || 'no keywords')}</div>
+                    <div class="row-actions">
+                        <button class="btn-mini info" onclick="editFaq(${f.id})">Edit</button>
+                        <button class="btn-mini danger" onclick="deleteFaq(${f.id})">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('faqSearch').addEventListener('input', renderFaqs);
+
+        function openFaqModal(faq = null) {
+            document.getElementById('faqModalTitle').textContent = faq ? 'Edit FAQ' : 'Add FAQ';
+            document.getElementById('faqId').value = faq ? faq.id : '';
+            document.getElementById('faqCategory').value = faq ? (faq.category || '') : '';
+            document.getElementById('faqCategoryCn').value = faq ? (faq.category_cn || '') : '';
+            document.getElementById('faqQuestion').value = faq ? (faq.question || '') : '';
+            document.getElementById('faqQuestionCn').value = faq ? (faq.question_cn || '') : '';
+            document.getElementById('faqAnswer').value = faq ? (faq.answer || '') : '';
+            document.getElementById('faqAnswerCn').value = faq ? (faq.answer_cn || '') : '';
+            document.getElementById('faqKeywords').value = faq ? (faq.keywords || '') : '';
+            document.getElementById('faqModal').classList.add('show');
+        }
+
+        function closeFaqModal() {
+            document.getElementById('faqModal').classList.remove('show');
+        }
+
+        function editFaq(id) {
+            const f = allFaqs.find(x => x.id === id);
+            if (f) openFaqModal(f);
+        }
+
+        async function saveFaq() {
+            const id = document.getElementById('faqId').value;
+            const payload = {
+                category: document.getElementById('faqCategory').value.trim() || 'General',
+                category_cn: document.getElementById('faqCategoryCn').value.trim(),
+                question: document.getElementById('faqQuestion').value.trim(),
+                question_cn: document.getElementById('faqQuestionCn').value.trim(),
+                answer: document.getElementById('faqAnswer').value.trim(),
+                answer_cn: document.getElementById('faqAnswerCn').value.trim(),
+                keywords: document.getElementById('faqKeywords').value.trim(),
+            };
+
+            if (!payload.question || !payload.answer) {
+                showToast('Question and Answer are required', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('faqSaveBtn');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+
+            try {
+                const url = id ? `/admin/api/faqs/${id}` : '/admin/api/faqs';
+                const method = id ? 'PUT' : 'POST';
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error('Save failed');
+                closeFaqModal();
+                await loadFaqs();
+                showToast(id ? 'FAQ updated' : 'FAQ added');
+            } catch (e) {
+                showToast('Error saving FAQ', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save';
+            }
+        }
+
+        async function deleteFaq(id) {
+            if (!confirm('Delete this FAQ?')) return;
+            try {
+                const res = await fetch(`/admin/api/faqs/${id}`, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Delete failed');
+                await loadFaqs();
+                showToast('FAQ deleted');
+            } catch (e) {
+                showToast('Error deleting FAQ', 'error');
+            }
+        }
+
+        // ============ LOST & FOUND ============
+        async function loadAdminLostFound() {
+            try {
+                const res = await fetch('/api/lost_found');
+                if (!res.ok) throw new Error('Failed');
+                const data = await res.json();
+                const list = document.getElementById('adminLostFoundList');
+                if (!data.items || data.items.length === 0) {
+                    list.innerHTML = '<div style="color: var(--text-dim); font-size: 0.85rem;">No items yet.</div>';
+                    return;
+                }
+                list.innerHTML = data.items.map(item => `
+                    <div class="table-row">
+                        <span><b>[${escapeHtml(item.status)}]</b> ${escapeHtml(item.title)} <small style="color: var(--text-dim);">${escapeHtml(item.date)}</small></span>
+                        <button class="btn-mini danger" onclick="deleteLostFound(${item.id})">Delete</button>
+                    </div>
+                `).join('');
+            } catch (e) {
+                document.getElementById('adminLostFoundList').innerHTML = '<div style="color: var(--red);">Failed to load.</div>';
+            }
+        }
+
+        async function deleteLostFound(id) {
+            if (!confirm('Delete this item?')) return;
+            try {
+                const res = await fetch(`/admin/delete/lost_found/${id}`, { method: 'DELETE' });
+                if (!res.ok) throw new Error('Failed');
+                await loadAdminLostFound();
+                showToast('Item deleted');
+            } catch (e) {
+                showToast('Error deleting', 'error');
+            }
+        }
+
+        // ============ GENERIC ADD/DELETE ============
+        async function addData(type) {
+            let payload = {};
+            if (type === 'notice') {
+                payload = {
+                    title: document.getElementById('nTitle').value.trim(),
+                    title_cn: document.getElementById('nTitleCn').value.trim(),
+                    description: document.getElementById('nDescription').value.trim(),
+                    description_cn: document.getElementById('nDescriptionCn').value.trim(),
+                    link: document.getElementById('nLink').value.trim(),
+                    date: document.getElementById('nDate').value
+                };
+                if (!payload.title || !payload.date) return showToast('Title and Date required', 'error');
+            } else if (type === 'emergency') {
+                payload = {
+                    name: document.getElementById('eName').value.trim(),
+                    number: document.getElementById('eNumber').value.trim(),
+                    icon: document.getElementById('eIcon').value.trim() || '📞'
+                };
+                if (!payload.name || !payload.number) return showToast('Name and Number required', 'error');
+            }
+            const res = await fetch(`/admin/add/${type}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+                showToast('Added successfully');
+                setTimeout(() => location.reload(), 800);
+            } else {
+                showToast('Error adding data', 'error');
+            }
+        }
+
+        async function addCalendarEvent() {
+            const payload = {
+                semester: document.getElementById('calSemester').value,
+                event: document.getElementById('calEvent').value.trim(),
+                event_cn: document.getElementById('calEventCn').value.trim(),
+                date: document.getElementById('calDate').value.trim(),
+                description: '', description_cn: ''
+            };
+            if (!payload.event || !payload.date) return showToast('Title and Date required', 'error');
+            const res = await fetch('/admin/add/calendar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) { showToast('Event added'); setTimeout(() => location.reload(), 800); }
+            else showToast('Error adding event', 'error');
+        }
+
+        async function updateExamDate() {
+            const date = document.getElementById('examDateInput').value;
+            if (!date) return showToast('Please select a date', 'error');
+            const res = await fetch('/admin/add/exam_date', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ date })
+            });
+            if (res.ok) { showToast('Exam Date Updated!'); setTimeout(() => location.reload(), 800); }
+            else showToast('Error updating date', 'error');
+        }
+
+        async function deleteData(type, id) {
+            if (!confirm('Are you sure?')) return;
+            const res = await fetch(`/admin/delete/${type}/${id}`, { method: 'DELETE' });
+            if (res.ok) { showToast('Deleted'); setTimeout(() => location.reload(), 800); }
+            else showToast('Error deleting', 'error');
+        }
+
+        async function deleteUser(id) {
+            if (!confirm('Are you sure you want to delete this user?')) return;
+            const res = await fetch(`/admin/delete/user/${id}`, { method: 'DELETE' });
+            if (res.ok) { showToast('User deleted'); setTimeout(() => location.reload(), 800); }
+            else showToast('Error deleting user', 'error');
+        }
+
+        async function toggleBlock(id) {
+            const res = await fetch(`/admin/toggle_block/${id}`, { method: 'POST' });
+            if (res.ok) { showToast('User status updated'); setTimeout(() => location.reload(), 800); }
+            else showToast('Error toggling status', 'error');
+        }
+
+        // ============ INIT ============
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFaqs();
+            loadAdminLostFound();
+
+        });
+        // Re-render chart colors on theme change
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'theme') location.reload();
+        });
+    </script>
+</body>
+</html>

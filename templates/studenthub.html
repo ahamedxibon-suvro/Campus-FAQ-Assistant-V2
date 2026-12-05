@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Hub — {{ uni.name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <style>
+        body { height: auto; overflow-y: auto; padding-bottom: 40px; }
+
+        .hub-wrapper { max-width: 1100px; margin: 44px auto; padding: 0 20px; }
+
+        .page-title { text-align: center; margin-bottom: 44px; }
+        .page-title h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: -0.02em;
+        }
+        .page-title p { color: var(--text-muted); font-size: 1rem; }
+
+        /* Quick actions bar */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+        @media (max-width: 768px) { .quick-actions { grid-template-columns: 1fr 1fr; } }
+
+        .quick-action {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 18px 12px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            text-decoration: none;
+            color: var(--text);
+            transition: all .3s;
+            text-align: center;
+        }
+        .quick-action:hover {
+            background: var(--panel-hover);
+            border-color: var(--primary);
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-md);
+        }
+        .quick-action .qa-icon {
+            font-size: 1.7rem;
+            line-height: 1;
+        }
+        .quick-action .qa-label {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        /* Hub grid */
+        .hub-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) { .hub-grid { grid-template-columns: 1fr; } }
+
+        .hub-card {
+            background: var(--panel);
+            padding: 28px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            transition: all .35s;
+            animation: fadeIn .5s ease both;
+        }
+        .hub-card:nth-child(1) { animation-delay: .05s; }
+        .hub-card:nth-child(2) { animation-delay: .1s; }
+        .hub-card:nth-child(3) { animation-delay: .15s; }
+        .hub-card:nth-child(4) { animation-delay: .2s; }
+        .hub-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .hub-card h2 {
+            color: var(--accent);
+            margin-bottom: 14px;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+        }
+        .hub-card p {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            line-height: 1.7;
+            margin-bottom: 14px;
+        }
+        .hub-card p:last-of-type { margin-bottom: 18px; }
+
+        .cta-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: var(--gradient-primary);
+            color: white;
+            padding: 11px 22px;
+            border-radius: var(--radius-sm);
+            text-decoration: none;
+            font-weight: 700;
+            transition: all .3s;
+            font-size: 0.88rem;
+            box-shadow: var(--shadow-glow);
+        }
+        .cta-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(139, 92, 246, 0.6);
+        }
+
+        .info-tag {
+            display: inline-block;
+            background: rgba(34, 211, 238, 0.1);
+            color: var(--accent);
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            border: 1px solid rgba(34, 211, 238, 0.25);
+            margin-top: 6px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/campus.css') }}">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    {% include 'nav.html' %}
+
+    <div class="hub-wrapper">
+        <div class="page-title">
+            <h1 data-en="🎓 Student Hub" data-cn="🎓 学生中心">🎓 Student Hub</h1>
+            <p data-en="Your central place for continuing education, student resources, and campus life."
+               data-cn="您获取继续教育、学生资源和校园生活的中心。">
+                Your central place for continuing education, student resources, and campus life.
+            </p>
+        </div>
+
+        <!-- Quick actions -->
+        <div class="quick-actions">
+            <a href="/calendar" class="quick-action">
+                <div class="qa-icon">📅</div>
+                <div class="qa-label" data-en="Calendar" data-cn="校历">Calendar</div>
+            </a>
+            <a href="/lost-found" class="quick-action">
+                <div class="qa-icon">🔍</div>
+                <div class="qa-label" data-en="Lost & Found" data-cn="失物招领">Lost & Found</div>
+            </a>
+            <a href="/messages" class="quick-action">
+                <div class="qa-icon">✉️</div>
+                <div class="qa-label" data-en="Messages" data-cn="消息">Messages</div>
+            </a>
+            <a href="/notice" class="quick-action">
+                <div class="qa-icon">📢</div>
+                <div class="qa-label" data-en="Notices" data-cn="公告">Notices</div>
+            </a>
+        </div>
+
+        <!-- Main cards -->
+        <div class="hub-grid">
+            <div class="hub-card">
+                <h2 data-en="📚 Continuing Education" data-cn="📚 继续教育">📚 Continuing Education</h2>
+                <p data-en="Wuhu Vocational Technical University is committed to implementing the fundamental task of fostering virtue through education. We cultivate socialist builders and successors with all-round development."
+                   data-cn="芜湖职业技术大学致力于落实立德树人的根本任务。我们培养德智体美劳全面发展的社会主义建设者和接班人。"></p>
+                <p data-en="We innovate talent cultivation models, enhance the quality of school-enterprise cooperation, and continuously improve our ability to serve economic development."
+                   data-cn="我们创新人才培养模式，提升校企合作质量，不断提升服务经济发展的能力。"></p>
+                <a href="https://www.whit.edu.cn/jxjy1.htm" target="_blank" rel="noopener noreferrer" class="cta-button">
+                    <span data-en="Visit Continuing Education Site →" data-cn="访问继续教育网站 →">Visit Continuing Education Site →</span>
+                </a>
+            </div>
+
+            <div class="hub-card">
+                <h2 data-en="📖 Library & Resources" data-cn="📖 图书馆与资源">📖 Library & Resources</h2>
+                <p data-en="Access thousands of academic books, journals, and digital resources. The campus library provides a quiet study environment, free Wi-Fi, and online database access for all students."
+                   data-cn="访问数千本学术书籍、期刊和数字资源。校园图书馆为所有学生提供安静的学习环境、免费Wi-Fi和在线数据库访问。"></p>
+                <a class="cta-button" href="https://lib.whit.edu.cn/tsgzn/gqjs/kfsj.htm" data-en="Library opening hours →" data-cn="图书馆开放时间 →">Library opening hours →</a>
+            </div>
+
+            <div class="hub-card">
+                <h2 data-en="🎭 Student Activities & Clubs" data-cn="🎭 学生活动与社团">🎭 Student Activities & Clubs</h2>
+                <p data-en="Join various student clubs, sports teams, and cultural associations. Participate in events like the annual Sports Meet, cultural festivals, and skill competitions to enrich your campus life."
+                   data-cn="加入各种学生社团、运动队和文化协会。参加年度运动会、文化节和技能竞赛等活动，丰富你的校园生活。"></p>
+                <p data-en="Stay tuned to the Notice Board for upcoming event announcements and registration details."
+                   data-cn="请关注公告栏以获取即将举行的活动公告和报名详情。"></p>
+                <a href="/notice" class="cta-button">
+                    <span data-en="View Notice Board →" data-cn="查看公告栏 →">View Notice Board →</span>
+                </a>
+            </div>
+
+            <div class="hub-card">
+                <h2 data-en="💻 IT & Network Support" data-cn="💻 IT与网络支持">💻 IT & Network Support</h2>
+                <p data-en="Get help with campus Wi-Fi, student portal access, email accounts, and software installation. The IT support team is available to assist you with any technical issues."
+                   data-cn="获取有关校园Wi-Fi、学生门户访问、电子邮件帐户和软件安装的帮助。IT支持团队随时为您解决任何技术问题。"></p>
+                <a class="cta-button" href="/contact" data-en="Contact student support →" data-cn="联系学生服务 →">Contact student support →</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

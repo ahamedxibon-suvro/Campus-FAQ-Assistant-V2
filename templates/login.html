@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login — Campus FAQ Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}" />
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: var(--bg);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Animated background blobs */
+        .bg-blob { position: fixed; border-radius: 50%; filter: blur(80px); opacity: 0.35; pointer-events: none; z-index: 0; }
+        .bg-blob.one { width: 400px; height: 400px; background: var(--primary); top: -120px; left: -120px; animation: floatBlob 18s ease-in-out infinite; }
+        .bg-blob.two { width: 350px; height: 350px; background: var(--pink); bottom: -120px; right: -120px; animation: floatBlob 22s ease-in-out infinite reverse; }
+        .bg-blob.three { width: 280px; height: 280px; background: var(--accent); top: 40%; left: 45%; animation: floatBlob 26s ease-in-out infinite; }
+        @keyframes floatBlob { 0%, 100% { transform: translate(0, 0) scale(1); } 33% { transform: translate(40px, -40px) scale(1.1); } 66% { transform: translate(-30px, 30px) scale(0.9); } }
+
+        /* Auth card */
+        .auth-container {
+            position: relative; z-index: 1; width: 100%; max-width: 420px;
+            background: var(--panel); padding: 40px 36px; border-radius: var(--radius-xl);
+            border: 1px solid var(--border); box-shadow: var(--shadow-lg);
+            animation: authIn 0.5s cubic-bezier(0.2, 0.7, 0.3, 1);
+        }
+        @keyframes authIn { from { opacity: 0; transform: translateY(20px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+        /* Top controls */
+        .auth-controls { position: absolute; top: 16px; right: 16px; display: flex; gap: 8px; align-items: center; }
+        .lang-toggle { display: flex; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 999px; padding: 3px; cursor: pointer; }
+        .lang-toggle span { padding: 3px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; color: var(--text-muted); transition: all .25s; }
+        .lang-toggle span.active { background: var(--gradient-primary); color: #fff; }
+        .theme-toggle-sm { width: 34px; height: 34px; border-radius: 50%; background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1rem; transition: all .3s; }
+        .theme-toggle-sm:hover { border-color: var(--primary); transform: scale(1.08) rotate(15deg); }
+
+        /* Brand */
+        .brand-tag { text-align: center; color: var(--text-muted); font-size: 0.72rem; margin-top: 20px; margin-bottom: 12px; letter-spacing: 0.12em; font-weight: 700; line-height: 1.5; }
+        .auth-title { text-align: center; font-size: 1.65rem; font-weight: 800; margin-bottom: 8px; background: var(--gradient-primary); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: -0.02em; }
+        .auth-subtitle { text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 26px; }
+
+        /* Messages */
+        .error-msg, .success-msg { padding: 10px 14px; border-radius: var(--radius-sm); font-size: 0.85rem; margin-bottom: 16px; display: none; text-align: center; font-weight: 500; animation: fadeIn .3s ease; }
+        .error-msg { color: var(--red); background: rgba(248, 113, 113, 0.1); border: 1px solid rgba(248, 113, 113, 0.3); }
+        .success-msg { color: var(--green); background: rgba(52, 211, 153, 0.1); border: 1px solid rgba(52, 211, 153, 0.3); }
+
+        /* Inputs */
+        .input-group { margin-bottom: 16px; display: flex; flex-direction: column; gap: 8px; }
+        .input-group label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+        .input-group input { padding: 12px 14px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--text); outline: none; font-size: 0.95rem; transition: border-color .25s, box-shadow .25s; }
+        .input-group input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18); }
+
+        /* Password strength */
+        .strength-meter { height: 4px; background: var(--border); border-radius: 2px; margin-top: 4px; overflow: hidden; display: none; }
+        .strength-bar { height: 100%; width: 0%; transition: all 0.3s; border-radius: 2px; }
+        .strength-text { font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; display: none; font-weight: 600; }
+
+        /* Submit */
+        .btn-submit { width: 100%; padding: 14px; background: var(--gradient-primary); color: #fff; border: none; border-radius: var(--radius-md); font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: all .25s; box-shadow: var(--shadow-glow); margin-top: 10px; }
+        .btn-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(37, 99, 235, 0.65); }
+        .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* Toggle mode */
+        .toggle-text { text-align: center; margin-top: 22px; font-size: 0.88rem; color: var(--text-muted); }
+        .toggle-text a { color: var(--primary-light); cursor: pointer; text-decoration: none; font-weight: 700; margin-left: 4px; }
+        .toggle-text a:hover { text-decoration: underline; }
+    </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/campus.css') }}">
+</head>
+<body class="entry-page">
+    <main class="entry-layout">
+        <section class="entry-cover">
+            <img class="entry-seal" src="/static/images/logo.png" alt="">
+            <div class="entry-school" data-en="Wuhu Vocational Technical University" data-cn="芜湖职业技术大学">Wuhu Vocational Technical University</div>
+            <h1 data-en="Campus FAQ Assistant" data-cn="校园问答助手">Campus FAQ Assistant</h1>
+            <p data-en="Ask a campus question, check the calendar or get in touch with student support." data-cn="查询校园信息、查看校历，或联系学生服务。">Ask a campus question, check the calendar or get in touch with student support.</p>
+            <a href="/calendar" data-en="Explore the academic calendar →" data-cn="查看校历 →">Explore the academic calendar →</a>
+        </section>
+    <div class="auth-container">
+        <div class="auth-controls">
+            <div role="button" tabindex="0" aria-label="English / 中文" class="lang-toggle" onclick="toggleLang()">
+                <span id="langEN" class="active">EN</span>
+                <span id="langCN">CN</span>
+            </div>
+            <button class="theme-toggle-sm" onclick="toggleTheme()" title="Toggle Theme" aria-label="Toggle Theme">☀️</button>
+        </div>
+
+        
+        <h2 class="auth-title" id="formTitle" data-en="Welcome Back" data-cn="欢迎回来">Welcome Back</h2>
+        <p class="auth-subtitle" id="formSubtitle" data-en="Sign in to continue" data-cn="登录以继续">Sign in to continue</p>
+
+        <div id="errorMsg" class="error-msg"></div>
+        <div id="successMsg" class="success-msg"></div>
+
+        <form id="authForm" onsubmit="event.preventDefault(); submitForm();">
+
+            <!-- Username Field (Always Visible) -->
+            <div class="input-group">
+                <label for="username" data-en="Username" data-cn="用户名">Username</label>
+                <input type="text" id="username" placeholder="Enter username" data-en-ph="Enter username" data-cn-ph="请输入用户名" autocomplete="username" required />
+            </div>
+
+            <!-- Password Field -->
+            <div class="input-group">
+                <label for="password" data-en="Password" data-cn="密码">Password</label>
+                <input type="password" id="password" placeholder="Enter password"
+                       data-en-ph="Enter password" data-cn-ph="请输入密码"
+                       oninput="checkStrength()" autocomplete="current-password" required />
+
+                <div id="strengthMeter" class="strength-meter">
+                    <div id="strengthBar" class="strength-bar"></div>
+                </div>
+                <div id="strengthText" class="strength-text"></div>
+            </div>
+
+            <button type="submit" class="btn-submit" id="submitBtn" data-en="Login" data-cn="登录">Login</button>
+        </form>
+
+        <div class="toggle-text">
+            <span id="toggleMsg" data-en="Don't have an account?" data-cn="还没有账号？">Don't have an account?</span>
+            <a role="button" tabindex="0" onclick="toggleMode()" id="toggleBtn" data-en="Create one" data-cn="创建一个">Create one</a>
+        </div>
+    </div>
+
+    </main>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        let isLoginMode = true;
+
+        function toggleMode() {
+            isLoginMode = !isLoginMode;
+
+            // Show/Hide Registration Fields
+            document.getElementById('strengthMeter').style.display = isLoginMode ? 'none' : 'block';
+            document.getElementById('strengthText').style.display = isLoginMode ? 'none' : 'block';
+
+            // Clear fields
+            document.getElementById('password').value = '';
+            document.getElementById('password').setAttribute('autocomplete', isLoginMode ? 'current-password' : 'new-password');
+
+            hideMessages();
+            updateModeTexts();
+            checkStrength();
+        }
+
+        function updateModeTexts() {
+            const lang = window.getLang ? window.getLang() : 'en';
+            const t = {
+                en: {
+                    loginTitle: 'Welcome Back', loginSub: 'Sign in to continue', loginBtn: 'Login',
+                    toggleMsg: "Don't have an account?", toggleLink: 'Create one',
+                    regTitle: 'Create Account', regSub: 'Join the campus community', regBtn: 'Sign Up',
+                    toggleMsg2: 'Already have an account?', toggleLink2: 'Login',
+                },
+                cn: {
+                    loginTitle: '欢迎回来', loginSub: '登录以继续', loginBtn: '登录',
+                    toggleMsg: '还没有账号？', toggleLink: '创建一个',
+                    regTitle: '创建账号', regSub: '加入校园社区', regBtn: '注册',
+                    toggleMsg2: '已有账号？', toggleLink2: '登录',
+                },
+            }[lang];
+
+            document.getElementById('formTitle').textContent = isLoginMode ? t.loginTitle : t.regTitle;
+            document.getElementById('formSubtitle').textContent = isLoginMode ? t.loginSub : t.regSub;
+            document.getElementById('submitBtn').textContent = isLoginMode ? t.loginBtn : t.regBtn;
+            document.getElementById('toggleMsg').textContent = isLoginMode ? t.toggleMsg : t.toggleMsg2;
+            document.getElementById('toggleBtn').textContent = isLoginMode ? t.toggleLink : t.toggleLink2;
+        }
+
+        window.addEventListener('languageChanged', updateModeTexts);
+
+        function hideMessages() {
+            document.getElementById('errorMsg').style.display = 'none';
+            document.getElementById('successMsg').style.display = 'none';
+        }
+        function showError(msg) {
+            const el = document.getElementById('errorMsg');
+            el.textContent = msg; el.style.display = 'block';
+        }
+        function showSuccess(msg) {
+            const el = document.getElementById('successMsg');
+            el.textContent = msg; el.style.display = 'block';
+        }
+
+        function checkStrength() {
+            if (isLoginMode) return;
+            const val = document.getElementById('password').value;
+            const bar = document.getElementById('strengthBar');
+            const text = document.getElementById('strengthText');
+            const lang = window.getLang ? window.getLang() : 'en';
+
+            let score = 0;
+            if (val.length >= 6) score++;
+            if (val.length >= 10) score++;
+            if (/[A-Z]/.test(val)) score++;
+            if (/[0-9]/.test(val)) score++;
+            if (/[^A-Za-z0-9]/.test(val)) score++;
+
+            bar.style.width = (score / 5) * 100 + '%';
+
+            if (val.length === 0) {
+                bar.style.width = '0%'; text.textContent = '';
+            } else if (score <= 2) {
+                bar.style.background = 'var(--red)'; text.textContent = lang === 'cn' ? '弱' : 'Weak'; text.style.color = 'var(--red)';
+            } else if (score <= 4) {
+                bar.style.background = 'var(--yellow)'; text.textContent = lang === 'cn' ? '中等' : 'Medium'; text.style.color = 'var(--yellow)';
+            } else {
+                bar.style.background = 'var(--green)'; text.textContent = lang === 'cn' ? '强' : 'Strong'; text.style.color = 'var(--green)';
+            }
+        }
+
+        async function submitForm() {
+            hideMessages();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const lang = window.getLang ? window.getLang() : 'en';
+
+            if (!username || !password) {
+                showError(lang === 'cn' ? '请填写所有必填字段。' : 'Please fill in required fields.');
+                return;
+            }
+
+
+            const url = isLoginMode ? '/login' : '/register';
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+
+            try {
+                const payload = { username, password };
+
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    if (isLoginMode) {
+                        showSuccess(lang === 'cn' ? '登录成功！' : 'Login successful!');
+                        setTimeout(() => { window.location.href = '/'; }, 500);
+                    } else {
+                        showSuccess(lang === 'cn' ? '账号创建成功！请登录。' : (data.message || 'Account created!'));
+                        setTimeout(() => toggleMode(), 1500);
+                    }
+                } else {
+                    showError(data.message || (lang === 'cn' ? '发生错误' : 'Something went wrong'));
+                }
+            } catch (e) {
+                showError(lang === 'cn' ? '服务器错误，请重试。' : 'Server error. Try again.');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        document.getElementById('password').addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); submitForm(); }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateModeTexts();
+        });
+
+        window.addEventListener('languageChanged', updateModeTexts);
+    </script>
+</body>
+</html>

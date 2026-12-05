@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ uni.name }} — AI Assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/chat.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}" />
+    <style>
+        body { height: 100vh; overflow: hidden; }
+        .app-container { flex: 1; overflow: hidden; }
+        .main-content { overflow: hidden; }
+        .chat-body-area { overflow-y: auto; }
+
+        /* Lost & Found ticker */
+        .lf-ticker {
+            background: var(--bg-elevated);
+            padding: 8px 32px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            overflow-x: auto;
+            white-space: nowrap;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+        .lf-ticker .lf-label {
+            color: var(--primary-light);
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        .lf-ticker a {
+            color: var(--text);
+            text-decoration: none;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            padding: 5px 12px;
+            border-radius: 999px;
+            transition: all .2s;
+            flex-shrink: 0;
+        }
+        .lf-ticker a:hover {
+            background: var(--panel-hover);
+            border-color: var(--primary);
+        }
+    </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/campus.css') }}">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    {% include 'nav.html' %}
+
+    <!-- TOP CALENDAR -->
+    <div class="top-calendar-bar">
+        <h4 data-en="📅 Academic Calendar" data-cn="📅 校历">📅 Academic Calendar</h4>
+        {% for c in calendar[:3] %}
+        <div class="cal-item">
+            <span>{{ c.date }}</span> — <span data-en="{{ c.event }}" data-cn="{{ c.event_cn }}">{{ c.event }}</span>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- LOST & FOUND TICKER -->
+    {% if recent_lf %}
+    <div class="lf-ticker">
+        <span class="lf-label">🔍 <span data-en="Lost & Found:" data-cn="失物招领：">Lost & Found:</span></span>
+        {% for lf in recent_lf %}
+        <a href="/lost-found">[{{ lf.status }}] {{ lf.title }}</a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- MAIN 3-COLUMN LAYOUT -->
+    <div class="app-container">
+
+        <!-- LEFT SIDEBAR -->
+        <aside class="sidebar-left">
+            <button class="btn-new-chat" onclick="newChat()">
+                <span>➕</span> <span data-en="New Chat" data-cn="新建对话">New Chat</span>
+            </button>
+
+            <div class="glass-panel" style="margin-top: 8px;">
+                <div class="section-title" style="justify-content: space-between;">
+                    <span data-en="🕒 Recent History" data-cn="🕒 最近历史">🕒 Recent History</span>
+                    <a href="#" onclick="openHistoryModal()" style="color: var(--primary-light); font-size: 0.78rem; text-decoration: none; font-weight: 700;"
+                       data-en="View All →" data-cn="查看全部 →">View All →</a>
+                </div>
+                <div id="historyList">
+                    <div style="font-size: 0.8rem; color: var(--text-dim); padding: 8px;"
+                         data-en="No history yet." data-cn="暂无历史。">No history yet.</div>
+                </div>
+            </div>
+
+            <div class="glass-panel">
+                <div class="section-title" data-en="⚡ Quick Links" data-cn="⚡ 快速链接">⚡ Quick Links</div>
+                <div class="quick-links">
+                    <a href="/calendar" class="quick-link-item" data-en="📅 Academic Calendar" data-cn="📅 校历">📅 Academic Calendar</a>
+                    <a href="/lost-found" class="quick-link-item" data-en="🔍 Lost and Found" data-cn="🔍 失物招领">🔍 Lost and Found</a>
+                    <a href="/services" class="quick-link-item" data-en="📄 Campus Services" data-cn="📄 校园服务">📄 Campus Services</a>
+                    <a href="/notice" class="quick-link-item" data-en="📢 Notice Board" data-cn="📢 公告栏">📢 Notice Board</a>
+                    <a href="/contact" class="quick-link-item" data-en="📞 Contact Us" data-cn="📞 联系我们">📞 Contact Us</a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CENTER CHAT -->
+        <main class="main-content">
+            <div class="chat-container">
+                <div class="chat-header-bar">
+                    <div class="chat-title-left">
+                        <div class="dot"></div>
+                        <span data-en="Campus FAQ Assistant" data-cn="校园问答助手">Campus FAQ Assistant</span>
+                    </div>
+                    <div class="online-badge">
+                        <div style="width: 6px; height: 6px; background: currentColor; border-radius: 50%;"></div>
+                        <span data-ai-status data-en="{{ 'AI configured' if ai_enabled else 'Campus FAQs' }}" data-cn="{{ 'AI 已配置' if ai_enabled else '校园问答库' }}">Campus FAQs</span>
+                    </div>
+                </div>
+
+                <div class="chat-body-area" id="chatLog" data-ai-enabled="{{ 1 if ai_enabled else 0 }}">
+                    <div class="welcome-watermark" id="welcomeMsg">
+                        <div class="campus-seal"><img src="/static/images/logo.png" alt=""></div>
+                        <h1 data-en="How can I help?" data-cn="我能帮你什么？">How can I help?</h1>
+                        <p data-en="Find answers about admissions, scholarships and student life."
+                           data-cn="了解招生、奖学金和校园生活。">
+                            Find answers about admissions, scholarships and student life.
+                        </p>
+                        <div class="suggestion-chips">
+                            <div class="chip" onclick="sendQuickMessage(getLang()==='cn'?'招生要求是什么？':'What are the admission requirements?')"
+                                 data-en="Admission requirements" data-cn="招生要求">Admission requirements</div>
+                            <div class="chip" onclick="sendQuickMessage(getLang()==='cn'?'如何申请奖学金？':'How to apply for scholarship?')"
+                                 data-en="Scholarship info" data-cn="奖学金信息">Scholarship info</div>
+                            <div class="chip" onclick="sendQuickMessage(getLang()==='cn'?'宿舍设施有哪些？':'Tell me about hostel facilities.')"
+                                 data-en="Hostel facilities" data-cn="宿舍设施">Hostel facilities</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-input-area">
+                    
+                    <div class="file-preview-container" id="filePreview">
+                        <span id="fileName">File selected</span>
+                        <button onclick="removeFile()">✖</button>
+                    </div>
+                    <input type="file" id="pdfInput" accept=".pdf,.docx,.txt" style="display:none;" onchange="handleFileSelect(event, 'pdf')">
+                    <input type="file" id="imageInput" accept="image/*" style="display:none;" onchange="handleFileSelect(event, 'image')">
+                    <button id="pdfBtn" class="icon-btn" onclick="document.getElementById('pdfInput').click()" title="Upload Document">📎</button>
+                    <button id="imageBtn" class="icon-btn" onclick="document.getElementById('imageInput').click()" title="Upload Image">🖼️</button>
+                    <button id="micBtn" class="icon-btn" title="Voice input">🎤</button>
+                    <input type="text" id="chatInput" placeholder="Ask a question...">
+                    <button id="sendBtn" class="btn-send">
+                        <span>📤</span> <span data-en="Send" data-cn="发送">Send</span>
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- RIGHT SIDEBAR -->
+        <aside class="sidebar-right">
+            <div class="glass-panel countdown-card" style="position: relative;">
+                <div class="countdown-info">
+                    <h4 data-en="📅 Exam Countdown" data-cn="📅 考试倒计时">📅 Exam Countdown</h4>
+                    <div class="days" id="examDays">{{ exam_days if exam_days is not none else "—" }}</div>
+                    {% if exam_days is none %}<p data-en="No upcoming exam date set" data-cn="暂未设置考试日期">No upcoming exam date set</p>{% else %}<p data-en="Days left" data-cn="剩余天数">Days left</p>{% endif %}
+                </div>
+                <div class="countdown-icon">⏰</div>
+                <details class="exam-menu"><summary aria-label="Set personal exam date" title="Exam date">⋯</summary><label class="exam-control"><span data-en="My exam date" data-cn="我的考试日期">My exam date</span>
+                <input type="date" aria-label="My exam date" value="{{my_exam_date}}" onchange="editExamDate(this.value)"></label></details>
+
+            </div>
+
+            <div class="glass-panel" style="flex: 1; min-height: 0;">
+                <div class="notice-header">
+                    <h4 data-en="📢 Notice Board" data-cn="📢 公告栏">📢 Notice Board</h4>
+                    <a href="/notice" data-en="See All →" data-cn="查看全部 →">See All →</a>
+                </div>
+                <div class="notice-list" id="liveNoticeList" style="overflow-y: auto;">
+                    <div style="font-size: 0.85rem; color: var(--text-dim);"
+                         data-en="Loading notices..." data-cn="正在加载公告...">Loading notices...</div>
+                </div>
+            </div>
+
+            <a href="https://www.whit.edu.cn/" target="_blank" rel="noopener noreferrer" class="web-btn"
+               data-en="🌐 Visit University Website" data-cn="🌐 访问大学官网">🌐 Visit University Website</a>
+
+            <div class="glass-panel">
+                <div class="status-bar-new">
+                    <button onclick="openSettings()" class="btn-settings" data-en="⚙️ Settings" data-cn="⚙️ 设置">⚙️ Settings</button>
+                    <a href="/logout" class="btn-logout-new" data-en="Logout ➔" data-cn="退出登录 ➔">Logout ➔</a>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- HISTORY MODAL -->
+    <div id="historyModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(6px); z-index:999; justify-content:center; align-items:center;">
+        <div style="background: var(--panel); padding: 22px; border-radius: var(--radius-lg); width: 90%; max-width: 500px; max-height: 80vh; display: flex; flex-direction: column; border: 1px solid var(--border); animation: fadeIn .3s ease;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 15px;">
+                <h3 style="color: var(--text); margin: 0; font-size: 1.1rem;" data-en="All Chat History" data-cn="全部聊天记录">All Chat History</h3>
+                <button onclick="closeHistoryModal()" style="background:none; border:none; color: var(--red); font-size:1.3rem; cursor:pointer;">✖</button>
+            </div>
+            <div id="allHistoryList" style="overflow-y: auto; flex: 1;"></div>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settingsModal" class="settings-modal">
+        <div class="settings-content">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 15px;">
+                <h3 style="margin:0;" data-en="⚙️ Settings" data-cn="⚙️ 设置">⚙️ Settings</h3>
+                <button onclick="closeSettings()" style="background:none; border:none; color: var(--red); font-size:1.3rem; cursor:pointer;">✖</button>
+            </div>
+
+            <details class="settings-data"><summary data-en="Chat data settings" data-cn="聊天数据说明">Chat data settings</summary><p data-en="Chats are saved in your history. When AI is enabled, your question and any extracted file text are sent to DeepSeek." data-cn="对话将保存到历史记录。启用 AI 后，问题和提取的文件文本会发送至 DeepSeek。"></p></details>
+            <!-- Profile -->
+            <div class="settings-item" style="flex-direction: column; align-items: flex-start;">
+                <div style="display:flex; justify-content:space-between; width:100%;">
+                    <span data-en="👤 Profile Info" data-cn="👤 个人资料">👤 Profile Info</span>
+                    <a onclick="document.getElementById('profileForm').style.display='block'"
+                       data-en="Edit" data-cn="编辑">Edit</a>
+                </div>
+                <div id="profileForm" style="display:none; width:100%; margin-top:10px;">
+                    <input type="text" id="newUsername" value="{{ username }}" style="width:100%; padding:10px; border-radius:8px; background: var(--bg-elevated); border:1px solid var(--border); color: var(--text); margin-bottom:8px; outline:none;">
+                    <button onclick="saveProfile()" style="background: var(--gradient-primary); color:#fff; border:none; padding:8px 14px; border-radius:6px; cursor:pointer; font-weight:700;"
+                            data-en="Save Name" data-cn="保存名称">Save Name</button>
+                </div>
+            </div>
+
+            <!-- Password -->
+            <div class="settings-item" style="flex-direction: column; align-items: flex-start;">
+                <div style="display:flex; justify-content:space-between; width:100%;">
+                    <span data-en="🔒 Change Password" data-cn="🔒 修改密码">🔒 Change Password</span>
+                    <a onclick="document.getElementById('passForm').style.display='block'"
+                       data-en="Update" data-cn="更新">Update</a>
+                </div>
+                <div id="passForm" style="display:none; width:100%; margin-top:10px;">
+                    <input type="password" id="oldPass" placeholder="Old Password" style="width:100%; padding:10px; border-radius:8px; background: var(--bg-elevated); border:1px solid var(--border); color: var(--text); margin-bottom:8px; outline:none;">
+                    <input type="password" id="newPass" placeholder="New Password" style="width:100%; padding:10px; border-radius:8px; background: var(--bg-elevated); border:1px solid var(--border); color: var(--text); margin-bottom:8px; outline:none;">
+                    <button onclick="savePassword()" style="background: var(--gradient-primary); color:#fff; border:none; padding:8px 14px; border-radius:6px; cursor:pointer; font-weight:700;"
+                            data-en="Update Password" data-cn="更新密码">Update Password</button>
+                </div>
+            </div>
+
+            <div class="settings-item">
+                <span data-en="🌐 Language" data-cn="🌐 语言">🌐 Language</span>
+                <a onclick="toggleLang()" data-en="EN / CN" data-cn="EN / CN">EN / CN</a>
+            </div>
+
+            <div class="settings-item">
+                <span data-en="🎨 Theme" data-cn="🎨 主题">🎨 Theme</span>
+                <a onclick="toggleTheme()" id="themeLabel" data-en="Toggle" data-cn="切换">Toggle</a>
+            </div>
+
+            <div class="settings-item" style="margin-top:6px;">
+                <span style="color: var(--red);" data-en="🚪 Logout" data-cn="🚪 退出">🚪 Logout</span>
+                <a href="/logout" style="color: var(--red);" data-en="Logout" data-cn="退出登录">Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/chat-demo.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/notice.js') }}"></script>
+    <script>
+        // Exam date editor (admin)
+        function editExamDate(d) {
+            const lang=getLang();
+            if (!d) return;
+            fetch('/api/update_exam_date', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({date: d})
+            }).then(res => {
+                if (res.ok) location.reload();
+                else alert(lang === 'cn' ? '日期无效或权限不足' : 'Invalid date or insufficient permission');
+            });
+        }
+
+        // Profile save
+        function saveProfile() {
+            const u = document.getElementById('newUsername').value.trim();
+            const lang = window.getLang ? window.getLang() : 'en';
+            if (!u) return;
+            fetch('/api/update_profile', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({username: u})
+            }).then(res => res.json()).then(data => {
+                if (data.status === 'success') {
+                    alert(lang === 'cn' ? '资料已更新！' : 'Profile updated!');
+                    location.reload();
+                } else {
+                    alert(data.message || 'Error');
+                }
+            });
+        }
+
+        // Password change
+        function savePassword() {
+            const oldP = document.getElementById('oldPass').value;
+            const newP = document.getElementById('newPass').value;
+            const lang = window.getLang ? window.getLang() : 'en';
+            if (!oldP || !newP) return;
+            fetch('/api/change_password', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({old_password: oldP, new_password: newP})
+            }).then(res => res.json()).then(data => {
+                if (data.status === 'success') {
+                    alert(lang === 'cn' ? '密码修改成功！' : 'Password changed!');
+                    document.getElementById('passForm').style.display = 'none';
+                } else {
+                    alert(data.message || 'Error');
+                }
+            });
+        }
+
+        // Update theme label
+        window.addEventListener('DOMContentLoaded', () => {
+            const label = document.getElementById('themeLabel');
+            if (label) {
+                const update = () => {
+                    const t = window.getTheme ? window.getTheme() : 'dark';
+                    const lang = window.getLang ? window.getLang() : 'en';
+                    label.textContent = t === 'dark'
+                        ? (lang === 'cn' ? '☀️ 浅色' : '☀️ Light')
+                        : (lang === 'cn' ? '🌙 深色' : '🌙 Dark');
+                };
+                update();
+                window.addEventListener('languageChanged', update);
+            }
+        });
+    </script>
+</body>
+</html>

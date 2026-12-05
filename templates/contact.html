@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Contact Us — {{ uni.name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <style>
+        body { height: auto; overflow-y: auto; padding-bottom: 40px; }
+
+        .contact-wrapper { max-width: 1100px; margin: 44px auto; padding: 0 20px; }
+
+        .page-title { text-align: center; margin-bottom: 36px; }
+        .page-title h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: -0.02em;
+        }
+        .page-title p { color: var(--text-muted); font-size: 1rem; }
+
+        .contact-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 800px) { .contact-grid { grid-template-columns: 1fr; } }
+
+        .contact-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            animation: fadeIn .5s ease both;
+        }
+        .contact-card:nth-child(2) { animation-delay: .1s; }
+
+        .contact-card h3 {
+            color: var(--accent);
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+            font-weight: 700;
+        }
+
+        .info-row {
+            display: flex;
+            gap: 14px;
+            margin-bottom: 18px;
+            align-items: flex-start;
+        }
+        .info-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: var(--radius-sm);
+            background: rgba(139, 92, 246, 0.12);
+            color: var(--primary-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            flex-shrink: 0;
+        }
+        .info-text h4 {
+            margin: 0 0 4px 0;
+            font-size: 0.92rem;
+            color: var(--text);
+            font-weight: 700;
+        }
+        .info-text p {
+            margin: 0;
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        /* Emergency */
+        .emergency-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            background: var(--bg-elevated);
+            border-radius: var(--radius-sm);
+            margin-bottom: 10px;
+            border: 1px solid transparent;
+            transition: all .25s;
+        }
+        .emergency-item:hover {
+            border-color: rgba(248, 113, 113, 0.4);
+            background: rgba(248, 113, 113, 0.05);
+            transform: translateX(3px);
+        }
+        .emergency-name {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.9rem;
+            color: var(--text);
+            font-weight: 600;
+        }
+        .emergency-number {
+            color: var(--red);
+            font-weight: 700;
+            font-size: 0.92rem;
+            text-decoration: none;
+            transition: color .2s;
+        }
+        .emergency-number:hover { color: var(--pink); text-decoration: underline; }
+
+        /* Contact form */
+        .contact-form .form-group {
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .contact-form label {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .contact-form input,
+        .contact-form textarea {
+            width: 100%;
+            padding: 12px 14px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            outline: none;
+            font-family: inherit;
+            box-sizing: border-box;
+            font-size: 0.92rem;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        .contact-form input:focus,
+        .contact-form textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+        }
+        .contact-form textarea { resize: vertical; min-height: 90px; }
+
+        .btn-submit {
+            width: 100%;
+            padding: 14px;
+            background: var(--gradient-primary);
+            border: none;
+            color: #fff;
+            border-radius: var(--radius-md);
+            font-weight: 700;
+            font-size: 0.92rem;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: all .25s;
+            box-shadow: var(--shadow-glow);
+        }
+        .btn-submit:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(139, 92, 246, 0.6);
+        }
+        .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 20px; right: 20px;
+            padding: 14px 22px;
+            border-radius: var(--radius-sm);
+            color: #fff;
+            font-weight: 700;
+            z-index: 2000;
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: .3s;
+            font-size: 0.88rem;
+            box-shadow: var(--shadow-lg);
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { background: var(--green); }
+        .toast.error { background: var(--red); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/campus.css') }}">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    {% include 'nav.html' %}
+
+    <div class="contact-wrapper">
+        <div class="page-title">
+            <h1 data-en="Contact Us" data-cn="联系我们">Contact Us</h1>
+            <p data-en="Get in touch with Wuhu Vocational Technical University"
+               data-cn="与芜湖职业技术大学取得联系">
+                Get in touch with Wuhu Vocational Technical University
+            </p>
+        </div>
+
+        <div class="contact-grid">
+            <!-- LEFT: Info + Emergency -->
+            <div>
+                <div class="contact-card" style="margin-bottom: 24px;">
+                    <h3 data-en="🏢 General Information" data-cn="🏢 一般信息">🏢 General Information</h3>
+
+                    <div class="info-row"><span>⌖</span><div><h4 data-en="Wenjin campus" data-cn="文津校区">Wenjin campus</h4><a href="https://www.whit.edu.cn/xxgk.htm" data-en="201 Wenjin West Road, Wuhu" data-cn="芜湖市文津西路201号">201 Wenjin West Road, Wuhu</a></div></div>
+                    <div class="info-row"><span>☎</span><div><h4 data-en="Admissions office" data-cn="招生办公室">Admissions office</h4><a href="tel:05535775161">0553-5775161</a></div></div>
+                    <div class="info-row"><span>✉</span><div><h4 data-en="University office · information disclosure" data-cn="校办公室 · 信息公开">University office · information disclosure</h4><a href="mailto:yuanban@whit.edu.cn">yuanban@whit.edu.cn</a></div></div></div>
+                <div class="contact-card">
+                    <h3 data-en="🚨 Emergency Contacts" data-cn="🚨 紧急联系方式">🚨 Emergency Contacts</h3>
+                    {% for e in emergency %}
+                    <div class="emergency-item">
+                        <div class="emergency-name">{{ e.icon }} <span>{{ e.name }}</span></div>
+                        <a href="tel:{{ e.number }}" class="emergency-number">{{ e.number }}</a>
+                    </div>
+                    {% else %}
+                    <p style="color: var(--text-dim); font-size: 0.9rem;"
+                       data-en="No emergency contacts available." data-cn="暂无紧急联系方式。">
+                        No emergency contacts available.
+                    </p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- RIGHT: Contact form -->
+            <div class="contact-card">
+                <h3 data-en="✉️ Send us a Message" data-cn="✉️ 给我们留言">✉️ Send us a Message</h3>
+                {% if session.user_id %}<p><a href="/support" data-en="View my requests and replies →" data-cn="查看我的工单与回复 →">View my requests and replies →</a> <b data-count="support" hidden></b></p>{% else %}<p><a href="/login" data-en="Sign in to keep all your support requests together. Guests receive a private conversation link." data-cn="登录后可集中查看所有工单，访客提交后可获取专属会话链接。">Sign in to keep all your support requests together. Guests receive a private conversation link.</a></p>{% endif %}
+                {% if not session.user_id and session.guest_tickets %}<p><a href="/support/{{session.guest_tickets[-1]}}" data-en="Return to my recent request →" data-cn="返回我的最近工单 →">Return to my recent request →</a></p>{% endif %}
+                <form class="contact-form" id="contactForm" onsubmit="submitContact(event)">
+                    <div class="form-group">
+                        <label data-en="Your Name" data-cn="您的姓名">Your Name</label>
+                        <input type="text" id="cName" {% if session.user_id %}value="{{session.username}}" readonly{% endif %} required maxlength="100"
+                               placeholder="John Doe" data-en-ph="John Doe" data-cn-ph="张三">
+                    </div>
+                    <div class="form-group">
+                        <label data-en="Your Email" data-cn="您的邮箱">Your Email</label>
+                        <input type="email" id="cEmail" required maxlength="150"
+                               placeholder="john@example.com" data-en-ph="john@example.com" data-cn-ph="zhangsan@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label data-en="Subject" data-cn="主题">Subject</label>
+                        <input type="text" id="cSubject" required maxlength="200"
+                               placeholder="Inquiry about..." data-en-ph="Inquiry about..." data-cn-ph="咨询关于...">
+                    </div>
+                    <div class="form-group">
+                        <label data-en="Message" data-cn="留言内容">Message</label>
+                        <textarea id="cMessage" rows="4" required maxlength="5000"
+                                  placeholder="Type your message here..."
+                                  data-en-ph="Type your message here..." data-cn-ph="在此输入您的留言..."></textarea>
+                    </div>
+                    <button type="submit" class="btn-submit" id="contactBtn"
+                            data-en="Send Message" data-cn="发送留言">Send Message</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = `toast ${type} show`;
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        async function submitContact(e) {
+            e.preventDefault();
+            const btn = document.getElementById('contactBtn');
+            const lang = window.getLang ? window.getLang() : 'en';
+
+            const payload = {
+                name: document.getElementById('cName').value.trim(),
+                email: document.getElementById('cEmail').value.trim(),
+                subject: document.getElementById('cSubject').value.trim(),
+                message: document.getElementById('cMessage').value.trim()
+            };
+
+            if (!payload.name || !payload.email || !payload.message) {
+                showToast(lang === 'cn' ? '请填写所有必填项。' : 'Please fill all required fields.', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            const originalText = btn.textContent;
+            btn.textContent = lang === 'cn' ? '发送中...' : 'Sending...';
+
+            try {
+                const res = await fetch('/api/contact', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    const receipt=await res.json();
+                    if(receipt.thread_url){ location.assign(receipt.thread_url); return; }
+                    showToast(lang === 'cn' ? '留言已发送！' : 'Message sent successfully!');
+                    document.getElementById('contactForm').reset();
+                } else {
+                    const data = await res.json().catch(() => ({}));
+                    throw new Error(data.message || 'Failed');
+                }
+            } catch (err) {
+                showToast(lang === 'cn' ? '发送失败，请重试。' : 'Failed to send. Try again.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = originalText;
+            }
+        }
+    </script>
+</body>
+</html>

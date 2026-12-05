@@ -1,0 +1,5 @@
+{% for t in threads %}<a class="ticket-row" href="/support/{{t.id}}">
+<span><strong>{{ t.subject or t.name }}</strong><small>{% if t.owner_id %}{{ t.account or t.name }} · ID {{t.owner_id}}{% else %}{{t.name}} · <span data-en="Guest" data-cn="访客">Guest</span>{% endif %}</small></span>
+<span><time data-utc="{{t.updated_at or t.created_at}}">{{t.updated_at or t.created_at}} UTC</time>
+{% if (t.owner_id==session.user_id and t.owner_unread) or (t.owner_id!=session.user_id and t.staff_unread) %}<b class="unread-label" data-en="Unread" data-cn="未读">Unread</b>{% endif %}</span></a>
+{% else %}<p data-en="No support requests yet." data-cn="暂无服务工单。">No support requests yet.</p>{% endfor %}

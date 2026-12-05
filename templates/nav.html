@@ -1,0 +1,15 @@
+<nav class="main-navbar">
+  <a class="brand-home" href="/"><img src="/static/images/logo.png" alt=""><span data-en="Wuhu Vocational Technical University" data-cn="芜湖职业技术大学">Wuhu Vocational Technical University</span></a>
+  <div class="nav-links">{% for path,en,cn in [('/','Home','首页'),('/studenthub','Student Hub','学生中心'),('/services','Services','校园服务'),('/about','About','学校概况'),('/contact','Contact','联系我们')] %}<a href="{{ path }}" class="{{ 'active' if request.path==path }}" data-en="{{ en }}" data-cn="{{ cn }}">{{ en }}</a>{% endfor %}{% if session.user_id %}<a class="nav-pill" href="/messages"><span data-en="Messages" data-cn="私信">Messages</span><b data-count="messages" hidden></b></a>{% endif %}</div>
+  <div class="nav-right">
+    {% if session.user_id %}
+    
+
+    {% if session.is_admin %}<a class="nav-pill admin-nav" href="/admin"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg><span data-en="Admin" data-cn="管理">Admin</span></a>{% endif %}
+    
+    {% endif %}
+    <button class="lang-switch" aria-label="English / 中文" onclick="toggleLang()"><span id="langEN">EN</span><span id="langCN">中文</span></button>
+    <button class="theme-toggle" onclick="toggleTheme()" aria-label="Theme">☾</button>
+    {% if session.user_id %}<a class="person-link" href="/profile" title="{{ session.username }}">{% if session.has_avatar %}<img src="/avatar/{{session.user_id}}" alt="">{% else %}<b>{{session.username[:1]|upper}}</b>{% endif %}<span>{{session.username}}</span></a>{% endif %}
+  </div>
+</nav>

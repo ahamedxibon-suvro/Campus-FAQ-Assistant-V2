@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lost & Found — {{ uni.name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <style>
+        body { height: auto; overflow-y: auto; padding-bottom: 40px; }
+
+        .lf-wrapper { max-width: 1200px; margin: 40px auto; padding: 0 20px; }
+
+        .page-title { text-align: center; margin-bottom: 32px; }
+        .page-title h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: -0.02em;
+        }
+        .page-title p { color: var(--text-muted); font-size: 1rem; }
+
+        /* Toolbar */
+        .lf-toolbar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .lf-search {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px 16px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            color: var(--text);
+            outline: none;
+            font-size: 0.95rem;
+            transition: border-color .25s, box-shadow .25s;
+        }
+        .lf-search:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+        }
+        .lf-filter {
+            padding: 12px 16px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            color: var(--text);
+            outline: none;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .lf-filter option { background: var(--panel); color: var(--text); }
+        .btn-add {
+            padding: 12px 22px;
+            background: var(--gradient-primary);
+            border: none;
+            border-radius: var(--radius-md);
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all .25s;
+            white-space: nowrap;
+            box-shadow: var(--shadow-glow);
+            font-size: 0.9rem;
+        }
+        .btn-add:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(139, 92, 246, 0.6); }
+
+        /* Grid */
+        .lf-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 18px;
+        }
+        .lf-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            transition: all .3s;
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn .4s ease both;
+        }
+        .lf-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--primary);
+            box-shadow: var(--shadow-md);
+        }
+
+        .lf-image {
+            width: 100%;
+            height: 180px;
+            background: var(--bg-elevated);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: var(--text-dim);
+            overflow: hidden;
+        }
+        .lf-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .lf-body {
+            padding: 16px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .lf-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            align-self: flex-start;
+        }
+        .lf-status.lost {
+            background: rgba(248, 113, 113, 0.15);
+            color: var(--red);
+            border: 1px solid rgba(248, 113, 113, 0.35);
+        }
+        .lf-status.found {
+            background: rgba(52, 211, 153, 0.15);
+            color: var(--green);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+        }
+
+        .lf-title {
+            font-size: 1.02rem;
+            color: var(--text);
+            font-weight: 700;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+        .lf-desc {
+            font-size: 0.86rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            flex: 1;
+            word-break: break-word;
+        }
+        .lf-date {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .lf-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 4px;
+            flex-wrap: wrap;
+        }
+        .btn-contact {
+            flex: 1;
+            min-width: 80px;
+            padding: 8px 12px;
+            background: rgba(139, 92, 246, 0.1);
+            color: var(--primary-light);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 0.78rem;
+            font-weight: 600;
+            transition: all .2s;
+            text-align: center;
+        }
+        .btn-contact:hover { background: rgba(139, 92, 246, 0.2); color: #fff; }
+
+        .lf-empty, .lf-loading, .lf-error {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-dim);
+            font-size: 1rem;
+            grid-column: 1 / -1;
+        }
+        .lf-error { color: var(--red); }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(6px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-box {
+            background: var(--panel);
+            padding: 26px;
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 470px;
+            border: 1px solid var(--border);
+            color: var(--text);
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: modalIn .3s ease;
+        }
+        @keyframes modalIn {
+            from { opacity: 0; transform: scale(.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .modal-box h3 {
+            margin-bottom: 18px;
+            color: var(--accent);
+            font-size: 1.1rem;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .form-group label {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .form-input {
+            width: 100%;
+            padding: 10px 12px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            outline: none;
+            font-family: inherit;
+            box-sizing: border-box;
+            transition: border-color .2s, box-shadow .2s;
+        }
+        .form-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+        }
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+        }
+        .modal-actions button {
+            flex: 1;
+            padding: 12px;
+            border-radius: var(--radius-sm);
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+        .btn-cancel {
+            background: var(--bg-elevated);
+            color: var(--text);
+            border: 1px solid var(--border) !important;
+        }
+        .btn-submit {
+            background: var(--gradient-primary);
+            color: #fff;
+        }
+        .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/campus.css') }}">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    {% include 'nav.html' %}
+
+    <div class="lf-wrapper">
+        <div class="page-title">
+            <h1 data-en="🔍 Lost & Found" data-cn="🔍 失物招领">🔍 Lost & Found</h1>
+            <p data-en="Report lost items or help others find theirs."
+               data-cn="报告丢失物品或帮助他人找回。">
+                Report lost items or help others find theirs.
+            </p>
+        </div>
+
+        <div class="lf-toolbar">
+            <input type="text" id="lfSearch" class="lf-search"
+                   placeholder="Search items..." data-en-ph="Search items..." data-cn-ph="搜索物品...">
+            <select id="lfFilter" class="lf-filter">
+                <option value="" data-en="All" data-cn="全部">All</option>
+                <option value="Lost" data-en="Lost" data-cn="丢失">Lost</option>
+                <option value="Found" data-en="Found" data-cn="捡到">Found</option>
+            </select>
+            <button class="btn-add" onclick="openAddModal()"
+                    data-en="+ Report Item" data-cn="+ 报告物品">+ Report Item</button>
+        </div>
+
+        <div class="lf-grid" id="lfGrid">
+            <div class="lf-loading" data-en="Loading items..." data-cn="正在加载物品...">Loading items...</div>
+        </div>
+    </div>
+
+    <!-- ADD MODAL -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal-box">
+            <h3 data-en="📝 Report Lost/Found Item" data-cn="📝 报告失物/拾物">📝 Report Lost/Found Item</h3>
+            <form id="lostFoundForm" onsubmit="event.preventDefault(); submitItem();">
+                <div class="form-group">
+                    <label data-en="Item Title" data-cn="物品标题">Item Title</label>
+                    <input type="text" id="lfTitle" class="form-input" maxlength="100"
+                           placeholder="e.g., Black Wallet"
+                           data-en-ph="e.g., Black Wallet" data-cn-ph="例如：黑色钱包">
+                </div>
+                <div class="form-group">
+                    <label data-en="Description" data-cn="描述">Description</label>
+                    <textarea id="lfDesc" class="form-input" rows="3" maxlength="500"
+                              placeholder="Where did you lose it?"
+                              data-en-ph="Where did you lose it?" data-cn-ph="在哪里丢的？"></textarea>
+                </div>
+                <div class="form-group">
+                    <label data-en="Status" data-cn="状态">Status</label>
+                    <select id="lfStatus" class="form-input">
+                        <option value="Lost" data-en="Lost" data-cn="丢失">Lost</option>
+                        <option value="Found" data-en="Found" data-cn="捡到">Found</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label data-en="Date" data-cn="日期">Date</label>
+                    <input type="date" id="lfDate" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label data-en="Contact Info (Optional)" data-cn="联系方式（可选）">Contact Info (Optional)</label>
+                    <input type="text" id="lfContact" class="form-input" maxlength="100"
+                           placeholder="Phone / WeChat / Email"
+                           data-en-ph="Phone / WeChat / Email" data-cn-ph="电话 / 微信 / 邮箱">
+                </div>
+                <div class="form-group">
+                    <label data-en="Photo (Optional)" data-cn="照片（可选）">Photo (Optional)</label>
+                    <input type="file" id="lfImage" class="form-input" accept="image/*">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeAddModal()"
+                            data-en="Cancel" data-cn="取消">Cancel</button>
+                    <button type="submit" class="btn-submit" id="lfSubmitBtn"
+                            data-en="Submit" data-cn="提交">Submit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        let allItems = [];
+        let isLoading = false;
+        const CURRENT_USER_ID = {{ (session.get('user_id') or 0) | tojson }};
+
+        // ---------- helpers ----------
+        
+
+        // ---------- LOAD ----------
+        async function loadItems() {
+            if (isLoading) return;
+            isLoading = true;
+            const grid = document.getElementById('lfGrid');
+            try {
+                const res = await fetch('/api/lost_found');
+                if (!res.ok) throw new Error('Fetch failed');
+                const data = await res.json();
+                allItems = data.items || [];
+                renderItems();
+            } catch (e) {
+                const isCN = getLang() === 'cn';
+                grid.innerHTML = `<div class="lf-error">${isCN ? '加载物品失败。' : 'Failed to load items.'}</div>`;
+            } finally {
+                isLoading = false;
+            }
+        }
+
+        // ---------- RENDER ----------
+        function renderItems() {
+            const grid = document.getElementById('lfGrid');
+            const search = (document.getElementById('lfSearch').value || '').toLowerCase().trim();
+            const filter = document.getElementById('lfFilter').value;
+            const isCN = getLang() === 'cn';
+
+            let filtered = allItems.filter(item => {
+                if (filter && item.status !== filter) return false;
+                if (search) {
+                    const hay = `${item.title || ''} ${item.description || ''}`.toLowerCase();
+                    if (!hay.includes(search)) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="lf-empty">${isCN ? '暂无物品。' : 'No items found.'}</div>`;
+                return;
+            }
+
+            grid.innerHTML = '';
+            filtered.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'lf-card';
+
+                // Image
+                const imgWrap = document.createElement('div');
+                imgWrap.className = 'lf-image';
+                if (item.image_path) {
+                    const img = document.createElement('img');
+                    img.src = item.image_path;
+                    img.alt = item.title || '';
+                    img.onerror = () => {
+                        imgWrap.textContent = item.status === 'Lost' ? '❓' : '📦';
+                    };
+                    imgWrap.appendChild(img);
+                } else {
+                    imgWrap.textContent = item.status === 'Lost' ? '❓' : '📦';
+                }
+                card.appendChild(imgWrap);
+
+                // Body
+                const body = document.createElement('div');
+                body.className = 'lf-body';
+
+                const status = document.createElement('span');
+                status.className = `lf-status ${(item.status || 'lost').toLowerCase()}`;
+                status.textContent = isCN ? (item.status === 'Lost' ? '丢失' : '捡到') : item.status;
+                body.appendChild(status);
+
+                const title = document.createElement('div');
+                title.className = 'lf-title';
+                title.textContent = item.title || '';
+                body.appendChild(title);
+
+                if (item.description) {
+                    const desc = document.createElement('div');
+                    desc.className = 'lf-desc';
+                    desc.textContent = item.description;
+                    body.appendChild(desc);
+                }
+
+                if (item.date) {
+                    const date = document.createElement('div');
+                    date.className = 'lf-date';
+                    date.textContent = `📅 ${item.date}`;
+                    body.appendChild(date);
+                }
+
+                // Actions
+                const actions = document.createElement('div');
+                actions.className = 'lf-actions';
+
+                if (item.contact) {
+                    const btn = document.createElement('button');
+                    btn.className = 'btn-contact';
+                    btn.textContent = isCN ? '📞 联系' : '📞 Contact';
+                    btn.onclick = () => alert(item.contact);
+                    actions.appendChild(btn);
+                }
+
+                if (item.user_id === CURRENT_USER_ID) {
+                    const editBtn = document.createElement('button');
+                    editBtn.className = 'btn-contact';
+                    editBtn.style.color = 'var(--yellow)';
+                    editBtn.textContent = '✏️ Edit';
+                    editBtn.onclick = () => {
+                        const newTitle = prompt(isCN ? '编辑标题：' : 'Edit Title:', item.title);
+                        if (!newTitle) return;
+                        const newDesc = prompt(isCN ? '编辑描述：' : 'Edit Description:', item.description || '');
+                        fetch(`/api/lost_found/${item.id}`, {
+                            method: 'PUT',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({title: newTitle, description: newDesc, contact: item.contact})
+                        }).then(res => {
+                            if (res.ok) loadItems();
+                            else alert('Failed');
+                        });
+                    };
+
+                    const delBtn = document.createElement('button');
+                    delBtn.className = 'btn-contact';
+                    delBtn.style.color = 'var(--red)';
+                    delBtn.textContent = '🗑️ Delete';
+                    delBtn.onclick = () => {
+                        if (!confirm(isCN ? '删除此物品？' : 'Delete this item?')) return;
+                        fetch(`/api/lost_found/${item.id}`, { method: 'DELETE' })
+                            .then(res => { if (res.ok) loadItems(); });
+                    };
+
+                    actions.appendChild(editBtn);
+                    actions.appendChild(delBtn);
+                } else if (item.user_id) {
+                    const msgBtn = document.createElement('button');
+                    msgBtn.className = 'btn-contact';
+                    msgBtn.textContent = isCN ? '✉️ 发消息' : '✉️ Message';
+                    msgBtn.onclick = () => { window.location.href = `/messages?chat_with=${item.user_id}`; };
+                    actions.appendChild(msgBtn);
+                }
+
+                body.appendChild(actions);
+                card.appendChild(body);
+                grid.appendChild(card);
+            });
+        }
+
+        // ---------- MODAL ----------
+        function openAddModal() {
+            document.getElementById('addModal').classList.add('show');
+            document.getElementById('lfDate').value = new Date().toISOString().split('T')[0];
+        }
+        function closeAddModal() {
+            document.getElementById('addModal').classList.remove('show');
+        }
+
+        async function submitItem() {
+            const btn = document.getElementById('lfSubmitBtn');
+            const title = document.getElementById('lfTitle').value.trim();
+            const desc = document.getElementById('lfDesc').value.trim();
+            const status = document.getElementById('lfStatus').value;
+            const date = document.getElementById('lfDate').value;
+            const contact = document.getElementById('lfContact').value.trim();
+            const fileInput = document.getElementById('lfImage');
+
+            // FIX: Safe language check
+            const isCN = (window.getLang && window.getLang() === 'cn');
+
+            if (!title || !date) {
+                alert(isCN ? '标题和日期必填。' : 'Title and Date are required.');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = isCN ? '提交中...' : 'Submitting...';
+
+            try {
+                let imagePath = '';
+                if (fileInput.files.length > 0) {
+                    const fd = new FormData();
+                    fd.append('file', fileInput.files[0]);
+                    const upRes = await fetch('/api/upload_lost_found_image', { method: 'POST', body: fd });
+                    if (!upRes.ok) {const err=await upRes.json().catch(()=>({}));throw new Error(err.message || (isCN ? "图片上传失败，请重试。" : "Could not upload photo. Please try again."));}
+                    {
+                        const upData = await upRes.json();
+                        imagePath = upData.image_path || '';
+                    }
+                }
+
+                const res = await fetch('/api/lost_found', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, description: desc, status, date, contact, image_path: imagePath })
+                });
+
+                if (!res.ok) throw new Error('Submit failed');
+
+                closeAddModal();
+                alert(isCN ? '成功！' : 'Item reported successfully!');
+                document.getElementById('lostFoundForm').reset();
+                loadItems();
+            } catch (e) {
+                alert((isCN ? '错误：' : 'Error: ') + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = isCN ? '提交' : 'Submit';
+            }
+        }
+        // ---------- INIT ----------
+        document.addEventListener('DOMContentLoaded', () => {
+            loadItems();
+            document.getElementById('lfSearch').addEventListener('input', renderItems);
+            document.getElementById('lfFilter').addEventListener('change', renderItems);
+        });
+
+        window.addEventListener('languageChanged', renderItems);
+    </script>
+</body>
+</html>

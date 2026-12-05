@@ -1,0 +1,3 @@
+{% extends 'layout.html' %}{% block title %}Support · Campus FAQ{% endblock %}{% block body %}
+<header class="section-head"><h1 data-en="Support inbox" data-cn="服务收件箱">Support inbox</h1><a class="action" href="/contact" data-en="New request" data-cn="新建工单">New request</a></header>
+<section class="surface" data-ticket-list="all">{% include 'ticket_rows.html' %}</section>{% endblock %}

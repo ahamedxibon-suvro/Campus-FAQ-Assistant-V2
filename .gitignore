@@ -1,0 +1,29 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+# Private runtime files
+instance/
+uploads/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+# Python and IDE
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.envdir/
+.pytest_cache/
+.idea/
+.vscode/
+# OS and temporary files
+.DS_Store
+Thumbs.db
+*.log
+*.zip

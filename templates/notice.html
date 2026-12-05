@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Notice Board — {{ uni.name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <style>
+        body { height: auto; overflow-y: auto; padding-bottom: 40px; }
+
+        .notice-wrapper { max-width: 1000px; margin: 44px auto; padding: 0 20px; }
+
+        .page-title { text-align: center; margin-bottom: 36px; }
+        .page-title h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: -0.02em;
+        }
+        .page-title p { color: var(--text-muted); font-size: 1rem; }
+
+        /* Search toolbar */
+        .notice-toolbar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .notice-search {
+            flex: 1;
+            min-width: 200px;
+            padding: 13px 18px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            color: var(--text);
+            outline: none;
+            font-size: 0.95rem;
+            transition: border-color .25s, box-shadow .25s;
+        }
+        .notice-search:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+        }
+
+        /* Notice list */
+        .notice-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+        .notice-card {
+            background: var(--panel);
+            padding: 20px 24px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            display: flex;
+            gap: 18px;
+            align-items: center;
+            transition: all .3s;
+            text-decoration: none;
+            color: inherit;
+            animation: fadeIn .5s ease both;
+        }
+        .notice-card:nth-child(1) { animation-delay: .02s; }
+        .notice-card:nth-child(2) { animation-delay: .06s; }
+        .notice-card:nth-child(3) { animation-delay: .1s; }
+        .notice-card:nth-child(4) { animation-delay: .14s; }
+        .notice-card:nth-child(5) { animation-delay: .18s; }
+        .notice-card:hover {
+            background: var(--panel-hover);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+        .notice-icon-box {
+            width: 50px;
+            height: 50px;
+            border-radius: var(--radius-sm);
+            background: rgba(139, 92, 246, 0.15);
+            color: var(--primary-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            flex-shrink: 0;
+        }
+        .notice-content { flex: 1; min-width: 0; }
+        .notice-card-title {
+            font-size: 1rem;
+            color: var(--text);
+            margin-bottom: 6px;
+            line-height: 1.5;
+            font-weight: 600;
+            word-break: break-word;
+        }
+        .notice-card-date {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .loading-text,
+        .notice-empty {
+            color: var(--text-dim);
+            text-align: center;
+            padding: 50px 20px;
+            font-size: 0.95rem;
+        }
+        .notice-error {
+            color: var(--red);
+            text-align: center;
+            padding: 50px 20px;
+            font-size: 0.95rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/campus.css') }}">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    {% include 'nav.html' %}
+
+    <div class="notice-wrapper">
+        <div class="page-title">
+            <h1 data-en="📢 Notice Board" data-cn="📢 公告栏">📢 Notice Board</h1>
+            <p data-en="All latest news and announcements from Wuhu Vocational Technical University."
+               data-cn="芜湖职业技术大学所有最新新闻和公告。">
+                All latest news and announcements from Wuhu Vocational Technical University.
+            </p>
+        </div>
+
+        <div class="notice-toolbar">
+            <input type="text" id="noticeSearch" class="notice-search"
+                   placeholder="Search notices..."
+                   data-en-ph="Search notices..." data-cn-ph="搜索公告...">
+        </div>
+
+        <div class="notice-grid" id="fullNoticeList">
+            <div class="loading-text" data-en="Loading all notices..." data-cn="正在加载所有公告...">
+                Loading all notices...
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/notice.js') }}"></script>
+</body>
+</html>

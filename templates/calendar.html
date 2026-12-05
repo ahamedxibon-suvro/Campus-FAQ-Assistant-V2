@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Academic Calendar — {{ uni.name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <style>
+        body { height: auto; overflow-y: auto; padding-bottom: 40px; }
+
+        .calendar-wrapper {
+            width: 100%;
+            max-width: 1400px;
+            margin: 40px auto;
+            padding: 0 30px;
+            box-sizing: border-box;
+        }
+        @media (max-width: 768px) { .calendar-wrapper { padding: 0 16px; margin: 24px auto; } }
+
+        .page-title { text-align: center; margin-bottom: 36px; }
+        .page-title h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: -0.02em;
+        }
+        .page-title p { color: var(--text-muted); font-size: 1rem; }
+
+        /* TOOLBAR */
+        .calendar-toolbar {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .btn-view {
+            padding: 10px 22px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--panel);
+            color: var(--text-muted);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.88rem;
+            transition: all .25s;
+        }
+        .btn-view.active {
+            background: var(--gradient-primary);
+            color: #fff;
+            border-color: transparent;
+            box-shadow: var(--shadow-glow);
+        }
+        .btn-view:hover:not(.active) {
+            background: var(--panel-hover);
+            color: var(--text);
+        }
+        .month-picker {
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            background: var(--panel);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-size: 0.9rem;
+            outline: none;
+            font-family: inherit;
+        }
+        .month-picker:focus { border-color: var(--primary); }
+
+        /* VIEW SECTIONS */
+        .view-section { display: none; }
+        .view-section.active {
+            display: block;
+            animation: fadeIn .4s ease;
+        }
+
+        /* TIMELINE VIEW */
+        .semester-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 900px) { .semester-grid { grid-template-columns: 1fr; } }
+
+        .semester-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 26px;
+            box-shadow: var(--shadow-md);
+        }
+        .semester-card h2 {
+            color: var(--accent);
+            font-size: 1.3rem;
+            margin-bottom: 22px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+        }
+
+        .timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            position: relative;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 7px; top: 6px; bottom: 6px;
+            width: 2px;
+            background: linear-gradient(to bottom, var(--primary), var(--pink));
+            opacity: 0.4;
+        }
+        .timeline-item {
+            display: flex;
+            gap: 18px;
+            position: relative;
+            padding-left: 0;
+            animation: slideInRight .4s ease both;
+        }
+        .timeline-item:nth-child(1) { animation-delay: .05s; }
+        .timeline-item:nth-child(2) { animation-delay: .1s; }
+        .timeline-item:nth-child(3) { animation-delay: .15s; }
+        .timeline-item:nth-child(4) { animation-delay: .2s; }
+        .timeline-item:nth-child(5) { animation-delay: .25s; }
+        .timeline-item:nth-child(6) { animation-delay: .3s; }
+        .timeline-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--gradient-primary);
+            border: 3px solid var(--panel);
+            flex-shrink: 0;
+            margin-top: 4px;
+            z-index: 1;
+            box-shadow: 0 0 14px rgba(139, 92, 246, 0.7);
+        }
+        .timeline-content { flex: 1; }
+        .timeline-date {
+            font-size: 0.85rem;
+            color: var(--primary-light);
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .timeline-title {
+            font-size: 1rem;
+            color: var(--text);
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .timeline-desc {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        /* MONTH VIEW */
+        .month-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            background: var(--panel);
+            padding: 20px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+        }
+        .month-header {
+            text-align: center;
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 0.82rem;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 6px;
+        }
+        .month-day {
+            background: var(--bg-elevated);
+            min-height: 100px;
+            border-radius: var(--radius-sm);
+            padding: 8px;
+            border: 1px solid var(--border);
+            transition: all .2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .month-day:hover {
+            border-color: var(--primary);
+            transform: translateY(-1px);
+        }
+        .month-day.empty {
+            background: transparent;
+            border: 1px dashed var(--border);
+            opacity: 0.3;
+        }
+        .month-day.has-event {
+            border-color: var(--primary);
+            background: rgba(139, 92, 246, 0.08);
+        }
+        .month-day.today {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px var(--accent) inset;
+        }
+        .month-day .day-num {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            display: block;
+            font-weight: 700;
+        }
+        .month-day.today .day-num { color: var(--accent); }
+        .month-event {
+            font-size: 0.7rem;
+            background: rgba(139, 92, 246, 0.25);
+            color: var(--text);
+            padding: 3px 6px;
+            border-radius: 4px;
+            margin-bottom: 4px;
+            line-height: 1.25;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: default;
+        }
+        @media (max-width: 768px) {
+            .month-grid { padding: 12px; gap: 4px; }
+            .month-day { min-height: 70px; padding: 4px; }
+            .month-event { font-size: 0.62rem; padding: 2px 4px; }
+        }
+
+        /* BUTTONS */
+        .btn-nav {
+            padding: 8px 14px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--panel);
+            color: var(--text);
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 700;
+            transition: all .2s;
+        }
+        .btn-nav:hover { border-color: var(--primary); background: var(--panel-hover); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+    </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/campus.css') }}">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    {% include 'nav.html' %}
+
+    <div class="calendar-wrapper">
+        <div class="page-title">
+            <h1 data-en="📅 Academic Calendar" data-cn="📅 校历">📅 Academic Calendar</h1>
+            <a href="https://jwc.whit.edu.cn/info/1049/3130.htm" data-en="2026–2027 official academic calendar ↗" data-cn="2026–2027学年官方校历 ↗">2026–2027 official academic calendar ↗</a>
+        </div>
+
+        <div class="calendar-toolbar">
+            <button class="btn-view active" id="btnTimeline" onclick="switchView('timeline', this)"
+                    data-en="Timeline View" data-cn="时间线视图">Timeline View</button>
+            <button class="btn-view" id="btnMonth" onclick="switchView('month', this)"
+                    data-en="Month View" data-cn="月视图">Month View</button>
+            <input type="month" id="monthPicker" class="month-picker" value="{{ current_month }}" style="display:none;">
+            <button class="btn-nav" id="todayBtn" onclick="jumpToToday()" style="display:none;"
+                    data-en="Today" data-cn="今天">Today</button>
+        </div>
+
+        <!-- TIMELINE VIEW -->
+        <div id="view-timeline" class="view-section active">
+            <div class="semester-grid">
+                <div class="semester-card">
+                    <h2 data-en="🍂 First Semester" data-cn="🍂 第一学期">🍂 First Semester</h2>
+                    <div class="timeline">
+                        {% for e in events if e.semester == '1' %}
+                        <div class="timeline-item">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-date">{{ e.date }}</div>
+                                <div class="timeline-title" data-en="{{ e.event }}" data-cn="{{ e.event_cn or e.event }}">{{ e.event }}</div>
+                                {% if e.description %}
+                                <div class="timeline-desc" data-en="{{ e.description }}" data-cn="{{ e.description_cn or e.description }}">{{ e.description }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% else %}
+                        <div style="color: var(--text-muted);" data-en="No events found." data-cn="未找到事件。">No events found.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="semester-card">
+                    <h2 data-en="🌸 Second Semester" data-cn="🌸 第二学期">🌸 Second Semester</h2>
+                    <div class="timeline">
+                        {% for e in events if e.semester == '2' %}
+                        <div class="timeline-item">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-date">{{ e.date }}</div>
+                                <div class="timeline-title" data-en="{{ e.event }}" data-cn="{{ e.event_cn or e.event }}">{{ e.event }}</div>
+                                {% if e.description %}
+                                <div class="timeline-desc" data-en="{{ e.description }}" data-cn="{{ e.description_cn or e.description }}">{{ e.description }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% else %}
+                        <div style="color: var(--text-muted);" data-en="No events found." data-cn="未找到事件。">No events found.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MONTH VIEW -->
+        <div id="view-month" class="view-section">
+            <div class="month-grid" id="monthGrid">
+                <div class="month-header" data-en="Sun" data-cn="周日">Sun</div>
+                <div class="month-header" data-en="Mon" data-cn="周一">Mon</div>
+                <div class="month-header" data-en="Tue" data-cn="周二">Tue</div>
+                <div class="month-header" data-en="Wed" data-cn="周三">Wed</div>
+                <div class="month-header" data-en="Thu" data-cn="周四">Thu</div>
+                <div class="month-header" data-en="Fri" data-cn="周五">Fri</div>
+                <div class="month-header" data-en="Sat" data-cn="周六">Sat</div>
+                <div id="monthDaysContainer" style="display: contents;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        // ---------- Calendar data from Flask ----------
+        const calendarEvents = {{ events | tojson | safe }};
+
+        // ---------- Helpers ----------
+        function escapeHtml(s) {
+            const d = document.createElement('div');
+            d.textContent = s == null ? '' : String(s);
+            return d.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+        }
+        
+
+        // Month names for parsing textual dates like "Aug 31 - Sep 4, 2026"
+        const MONTHS = {
+            jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+            jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+            january: 1, february: 2, march: 3, april: 4, june: 6,
+            july: 7, august: 8, september: 9, october: 10, november: 11, december: 12
+        };
+
+        // Try to extract {month, day, year} from a date string
+        function parseDateParts(str) {
+            if (!str) return null;
+            const s = String(str).toLowerCase();
+            // Match "Aug 31, 2026" or "Aug 31 - Sep 4, 2026"
+            const firstMonthMatch = s.match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})/);
+            const yearMatch = s.match(/(\d{4})/);
+            if (firstMonthMatch) {
+                const monthKey = firstMonthMatch[1];
+                const day = parseInt(firstMonthMatch[2], 10);
+                const year = yearMatch ? parseInt(yearMatch[1], 10) : null;
+                if (MONTHS[monthKey]) {
+                    return { month: MONTHS[monthKey], day, year };
+                }
+            }
+            return null;
+        }
+
+        // Parse "Week 10" style (return null, can't map to a date)
+        function isWeekLabel(str) {
+            return /week\s+\d+/i.test(String(str || ''));
+        }
+
+        // ---------- View switching ----------
+        let currentView = 'timeline';
+        function switchView(view, btn) {
+            currentView = view;
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.btn-view').forEach(el => el.classList.remove('active'));
+
+            document.getElementById('view-' + view).classList.add('active');
+            if (btn) btn.classList.add('active');
+
+            const picker = document.getElementById('monthPicker');
+            const todayBtn = document.getElementById('todayBtn');
+            if (view === 'month') {
+                picker.style.display = 'inline-block';
+                todayBtn.style.display = 'inline-block';
+                renderMonthView();
+            } else {
+                picker.style.display = 'none';
+                todayBtn.style.display = 'none';
+            }
+        }
+
+        // ---------- Month view renderer ----------
+        function renderMonthView() {
+            const container = document.getElementById('monthDaysContainer');
+            if (!container) return;
+
+            const picker = document.getElementById('monthPicker');
+            let y, m;
+            if (picker && picker.value) {
+                const parts = picker.value.split('-');
+                y = parseInt(parts[0], 10);
+                m = parseInt(parts[1], 10);
+            } else {
+                const now = new Date();
+                y = now.getFullYear();
+                m = now.getMonth() + 1;
+            }
+
+            const first = new Date(y, m - 1, 1);
+            const startDow = first.getDay(); // 0=Sun
+            const daysInMonth = new Date(y, m, 0).getDate();
+            const today = new Date();
+            const isCurrentMonth = (today.getFullYear() === y) && (today.getMonth() + 1 === m);
+
+            // Filter events that belong to this month
+            const eventsThisMonth = [];
+            calendarEvents.forEach(e => {
+                if (isWeekLabel(e.date)) return; // skip "Week N"
+                const parts = parseDateParts(e.date);
+                if (!parts) return;
+                // If no year, assume picker year
+                const evYear = parts.year || y;
+                if (parts.month === m && evYear === y) {
+                    const ending = String(e.date).split(' - ')[1];
+                    const last = ending ? parseDateParts(ending) : parts;
+                    const finalDay = last && last.month===m ? last.day : parts.day;
+                    for(let day=parts.day; day<=finalDay; day++) {
+                        eventsThisMonth.push({day, title:e.event, title_cn:e.event_cn});
+                    }
+                });
+                }
+            });
+
+            let html = '';
+
+            // Empty slots before day 1
+            for (let i = 0; i < startDow; i++) {
+                html += `<div class="month-day empty"></div>`;
+            }
+
+            // Days
+            for (let d = 1; d <= daysInMonth; d++) {
+                const dayEvents = eventsThisMonth.filter(ev => ev.day === d);
+                const isToday = isCurrentMonth && today.getDate() === d;
+                const lang = getLang();
+
+                const evHtml = dayEvents.map(ev => {
+                    const t = lang === 'cn' ? (ev.title_cn || ev.title) : ev.title;
+                    return `<div class="month-event" title="${escapeHtml(t)}">${escapeHtml(t)}</div>`;
+                }).join('');
+
+                html += `<div class="month-day ${dayEvents.length ? 'has-event' : ''} ${isToday ? 'today' : ''}">
+                    <span class="day-num">${d}</span>
+                    ${evHtml}
+                </div>`;
+            }
+
+            container.innerHTML = html;
+        }
+
+        // ---------- Today button ----------
+        function jumpToToday() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const picker = document.getElementById('monthPicker');
+            picker.value = `${y}-${m}`;
+            renderMonthView();
+        }
+
+        // ---------- Init ----------
+        document.addEventListener('DOMContentLoaded', () => {
+            // Set picker to today's month initially
+            const now = new Date();
+            const picker = document.getElementById('monthPicker');
+            picker.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+            picker.addEventListener('change', renderMonthView);
+            renderMonthView();
+        });
+
+        // Re-render on language change
+        window.addEventListener('languageChanged', () => {
+            if (currentView === 'month') renderMonthView();
+        });
+    </script>
+</body>
+</html>

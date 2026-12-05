@@ -1,0 +1,234 @@
+/* ============================================================
+   CHAT-SPECIFIC STYLES
+   (Base chat layout is in style.css; extras live here)
+   ============================================================ */
+
+/* ---------- SUGGESTION CHIPS (Home page welcome) ---------- */
+.suggestion-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 25px;
+    position: relative;
+    z-index: 1;
+}
+.chip {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 8px 18px;
+    border-radius: 999px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .25s;
+    animation: fadeIn .4s ease both;
+}
+.chip:nth-child(1) { animation-delay: .1s; }
+.chip:nth-child(2) { animation-delay: .2s; }
+.chip:nth-child(3) { animation-delay: .3s; }
+.chip:hover {
+    background: var(--panel-hover);
+    border-color: var(--primary);
+    color: var(--text);
+    transform: translateY(-3px) scale(1.03);
+    box-shadow: var(--shadow-glow);
+}
+
+/* ---------- RETRY BUTTON ---------- */
+.retry-btn {
+    margin-top: 8px;
+    background: rgba(248, 113, 113, 0.1);
+    color: var(--red);
+    border: 1px solid rgba(248, 113, 113, 0.3);
+    padding: 6px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: all .25s;
+}
+.retry-btn:hover {
+    background: rgba(248, 113, 113, 0.2);
+    transform: translateY(-1px);
+}
+
+/* ---------- CHAT ACTION BUTTONS (Copy / Listen / Retry) ---------- */
+.chat-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+.chat-action-btn {
+    background: none;
+    border: none;
+    color: var(--primary-light);
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all .2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.chat-action-btn:hover {
+    background: rgba(139, 92, 246, 0.12);
+    color: var(--primary);
+}
+
+/* ---------- WELCOME STATE ---------- */
+.welcome-state {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 30px 10px;
+    font-size: .85rem;
+}
+.welcome-state h4 {
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-size: 1rem;
+}
+.welcome-state ul { list-style: none; margin-top: 10px; }
+.welcome-state li {
+    display: inline-block;
+    margin: 4px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all .2s;
+    font-size: .8rem;
+}
+.welcome-state li:hover {
+    background: var(--panel-hover);
+    border-color: var(--primary);
+    color: var(--text);
+}
+
+/* ---------- MIC LISTENING ---------- */
+#micBtn.mic-listening {
+    color: var(--red) !important;
+    border-color: var(--red) !important;
+    animation: pulseMic 1.2s infinite;
+}
+@keyframes pulseMic {
+    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.7); }
+    70% { transform: scale(1.15); box-shadow: 0 0 0 12px rgba(248, 113, 113, 0); }
+    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(248, 113, 113, 0); }
+}
+
+/* ---------- FLY ANIMATION (emoji send effect) ---------- */
+.fly-icon {
+    position: absolute;
+    font-size: 1.3rem;
+    pointer-events: none;
+    z-index: 50;
+    animation: fly 1s cubic-bezier(.2, .7, .3, 1) forwards;
+}
+@keyframes fly {
+    0% { opacity: 1; transform: scale(.4); }
+    60% { opacity: 1; }
+    100% { opacity: 0; transform: scale(1.2) translateY(-70px); }
+}
+
+/* ---------- HISTORY LIST ITEMS ---------- */
+.history-item {
+    cursor: pointer;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-radius: var(--radius-sm);
+    transition: all .2s;
+}
+.history-item:hover {
+    background: var(--panel-hover);
+}
+.history-item:last-child { border-bottom: none; }
+.history-item-title {
+    font-size: 0.85rem;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+}
+.history-item-delete {
+    background: none;
+    border: none;
+    color: var(--red);
+    cursor: pointer;
+    font-size: 0.8rem;
+    padding: 2px 4px;
+    opacity: 0.5;
+    transition: opacity .2s;
+}
+.history-item-delete:hover { opacity: 1; }
+
+/* ---------- TOAST NOTIFICATION (for Copy etc.) ---------- */
+.toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--gradient-primary);
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    font-size: 0.88rem;
+    z-index: 9999;
+    opacity: 0;
+    box-shadow: var(--shadow-lg);
+    transition: all .3s ease;
+    pointer-events: none;
+}
+.toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+.toast.error {
+    background: var(--red);
+}
+.toast.success {
+    background: var(--green);
+}
+
+/* ---------- EMPTY CHAT STATE ---------- */
+.chat-empty {
+    text-align: center;
+    color: var(--text-dim);
+    margin-top: 60px;
+    font-size: 0.92rem;
+}
+
+/* ---------- SCROLL TO BOTTOM BUTTON ---------- */
+.scroll-bottom-btn {
+    position: absolute;
+    bottom: 12px;
+    right: 20px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--gradient-primary);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    box-shadow: var(--shadow-md);
+    transition: all .25s;
+    z-index: 20;
+}
+.scroll-bottom-btn.visible { display: flex; }
+.scroll-bottom-btn:hover { transform: translateY(-2px) scale(1.05); }

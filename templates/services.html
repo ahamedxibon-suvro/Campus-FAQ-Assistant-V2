@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Campus Services — {{ uni.name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <style>
+        body { height: auto; overflow-y: auto; padding-bottom: 40px; }
+
+        .services-wrapper { max-width: 1100px; margin: 44px auto; padding: 0 20px; }
+
+        .page-title { text-align: center; margin-bottom: 44px; }
+        .page-title h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: -0.02em;
+        }
+        .page-title p { color: var(--text-muted); font-size: 1rem; }
+
+        /* Service grid */
+        .service-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+        @media (max-width: 768px) { .service-grid { grid-template-columns: 1fr; } }
+
+        .service-card {
+            background: var(--panel);
+            padding: 26px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            transition: all .35s;
+            animation: fadeIn .5s ease both;
+        }
+        .service-card:nth-child(1) { animation-delay: .05s; }
+        .service-card:nth-child(2) { animation-delay: .1s; }
+        .service-card:nth-child(3) { animation-delay: .15s; }
+        .service-card:nth-child(4) { animation-delay: .2s; }
+        .service-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: var(--shadow-md);
+        }
+
+        .service-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .service-icon {
+            font-size: 1.8rem;
+            background: rgba(139, 92, 246, 0.12);
+            width: 52px;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-md);
+            flex-shrink: 0;
+        }
+        .service-header h3 {
+            color: var(--text);
+            font-size: 1.1rem;
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .service-desc {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.65;
+            flex: 1;
+        }
+
+        .more-info-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: rgba(139, 92, 246, 0.1);
+            color: var(--primary-light);
+            padding: 10px 20px;
+            border-radius: var(--radius-sm);
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.88rem;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            transition: all .25s;
+            align-self: flex-start;
+        }
+        .more-info-btn:hover {
+            background: rgba(139, 92, 246, 0.2);
+            color: #fff;
+            transform: translateX(3px);
+        }
+
+        /* News box */
+        .notice-box {
+            background: var(--panel);
+            padding: 26px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            animation: fadeIn .5s ease .25s both;
+        }
+        .notice-box h3 {
+            color: var(--accent);
+            margin-bottom: 18px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .news-item {
+            margin-bottom: 14px;
+            border-bottom: 1px dashed var(--border);
+            padding-bottom: 14px;
+            transition: all .2s;
+        }
+        .news-item:last-child { border: none; margin-bottom: 0; padding-bottom: 0; }
+        .news-item:hover { transform: translateX(4px); }
+        .news-date {
+            font-size: 0.78rem;
+            color: var(--text-dim);
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        .news-title {
+            color: var(--text);
+            font-size: 0.92rem;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color .2s;
+        }
+        .news-title:hover { color: var(--primary-light); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/campus.css') }}">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    {% include 'nav.html' %}
+
+    <div class="services-wrapper">
+        <div class="page-title">
+            <h1 data-en="Campus Services" data-cn="校园服务">Campus Services</h1>
+            <p data-en="Explore the facilities and services available to all students and staff."
+               data-cn="探索为所有学生和教职工提供的设施和服务。">
+                Explore the facilities and services available to all students and staff.
+            </p>
+        </div>
+
+        <div class="service-grid">
+            <div class="service-card">
+                <div class="service-header">
+                    <div class="service-icon">🍽️</div>
+                    <h3 data-en="Cafeteria & Food Safety" data-cn="食堂与食品安全">Cafeteria & Food Safety</h3>
+                </div>
+                <p class="service-desc" data-en="The logistics office publishes cafeteria inspections and assessment results." data-cn="总务处公布食堂考核结果与食品安全工作信息。">The logistics office publishes cafeteria inspections and assessment results.</p>
+                <a href="https://zwc.whit.edu.cn/info/1095/2700.htm" target="_blank" rel="noopener noreferrer" class="more-info-btn"
+                   data-en="More Info →" data-cn="更多信息 →">More Info →</a>
+            </div>
+
+            <div class="service-card">
+                <div class="service-header">
+                    <div class="service-icon">🏥</div>
+                    <h3 data-en="Health & Medical Center" data-cn="医疗保健中心">Health & Medical Center</h3>
+                </div>
+                <p class="service-desc" data-en="Ask student support for the clinic location and current opening hours on your campus." data-cn="可向学生服务团队咨询所在校区医务室的位置和开放时间。">Ask student support for the clinic location and current opening hours on your campus.</p>
+                <a href="/contact" target="_blank" rel="noopener noreferrer" class="more-info-btn"
+                   data-en="More Info →" data-cn="更多信息 →">More Info →</a>
+            </div>
+
+            <div class="service-card">
+                <div class="service-header">
+                    <div class="service-icon">🏠</div>
+                    <h3 data-en="Dormitory Management" data-cn="宿舍管理">Dormitory Management</h3>
+                </div>
+                <p class="service-desc" data-en="The 2026 admissions guide describes four- and six-person rooms with air conditioning and Wi-Fi." data-cn="2026年招生问答介绍，学生公寓有四人间和六人间，配有空调和无线网络。">The 2026 admissions guide describes four- and six-person rooms with air conditioning and Wi-Fi.</p>
+                <a href="https://zs.whit.edu.cn/info/1117/2995.htm" target="_blank" rel="noopener noreferrer" class="more-info-btn"
+                   data-en="More Info →" data-cn="更多信息 →">More Info →</a>
+            </div>
+
+            <div class="service-card">
+                <div class="service-header">
+                    <div class="service-icon">🌐</div>
+                    <h3 data-en="Campus Network & Wi-Fi" data-cn="校园网络与Wi-Fi">Campus Network & Wi-Fi</h3>
+                </div>
+                <p class="service-desc" data-en="Contact the information technology office for campus network and campus card services." data-cn="校园网络及一卡通服务可咨询信息化建设与管理处。">Contact the information technology office for campus network and campus card services.</p>
+                <a href="https://it.whit.edu.cn/" target="_blank" rel="noopener noreferrer" class="more-info-btn"
+                   data-en="More Info →" data-cn="更多信息 →">More Info →</a>
+            </div>
+        </div>
+
+        <!-- Latest news -->
+        <div class="notice-box">
+            <h3 data-en="📰 Latest Campus News" data-cn="📰 最新校园新闻">📰 Latest Campus News</h3>
+            {% for item in news %}
+            <div class="news-item">
+                <div class="news-date">{{ item.date }}</div>
+                <a href="{{ item.link }}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+                    <div class="news-title" data-en="{{ item.title }}" data-cn="{{ item.title_cn or item.title }}">
+                        {{ item.title }}
+                    </div>
+                </a>
+            </div>
+            {% else %}
+            <div class="news-item">
+                <div class="news-title" data-en="No news available right now." data-cn="暂无新闻。">
+                    No news available right now.
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

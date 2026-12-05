@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>About Us — {{ uni.name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/animations.css') }}" />
+    <style>
+        body { height: auto; overflow-y: auto; padding-bottom: 40px; }
+
+        .about-wrapper { max-width: 1100px; margin: 44px auto; padding: 0 20px; }
+
+        .page-title { text-align: center; margin-bottom: 44px; }
+        .page-title h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: -0.02em;
+        }
+        .page-title p { color: var(--text-muted); font-size: 1rem; }
+
+        /* Info section */
+        .info-section {
+            display: flex;
+            gap: 36px;
+            margin-bottom: 36px;
+            background: var(--panel);
+            padding: 30px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            align-items: flex-start;
+            animation: fadeIn .5s ease;
+        }
+        @media (max-width: 768px) {
+            .info-section { flex-direction: column; align-items: center; text-align: center; }
+        }
+        .info-section img {
+            width: 180px;
+            height: 180px;
+            object-fit: contain;
+            border-radius: var(--radius-md);
+            background: var(--bg-elevated);
+            padding: 14px;
+            flex-shrink: 0;
+        }
+        .info-text { flex: 1; }
+        .info-text h2 {
+            color: var(--accent);
+            margin-bottom: 14px;
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+        .info-text p {
+            color: var(--text-muted);
+            font-size: 0.94rem;
+            line-height: 1.7;
+            margin-bottom: 10px;
+        }
+
+        /* Section title */
+        .section-title {
+            font-size: 1.2rem;
+            color: var(--text);
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Campus cards */
+        .campus-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-bottom: 40px;
+        }
+        @media (max-width: 768px) { .campus-grid { grid-template-columns: 1fr; } }
+
+        .campus-card {
+            background: var(--panel);
+            padding: 20px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            transition: all .3s;
+        }
+        .campus-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--primary);
+            box-shadow: var(--shadow-md);
+        }
+        .campus-card .campus-icon {
+            font-size: 1.4rem;
+            color: var(--primary-light);
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+        .campus-card h4 {
+            color: var(--text);
+            margin-bottom: 5px;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+        .campus-card p {
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        /* Brain vs Hands */
+        .brain-section {
+            text-align: center;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 32px 24px;
+            margin-bottom: 40px;
+        }
+        .brain-section h2 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+        .brain-section > p {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            margin-bottom: 20px;
+        }
+
+        /* Website info */
+        .website-info {
+            background: var(--panel);
+            padding: 28px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+        }
+        .website-info p {
+            color: var(--text-muted);
+            line-height: 1.7;
+            margin-bottom: 14px;
+            font-size: 0.94rem;
+        }
+        .web-features {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .web-feature-tag {
+            background: rgba(139, 92, 246, 0.12);
+            color: var(--primary-light);
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            font-weight: 600;
+            transition: all .25s;
+        }
+        .web-feature-tag:hover {
+            background: rgba(139, 92, 246, 0.2);
+            transform: translateY(-2px);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/campus.css') }}">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    {% include 'nav.html' %}
+
+    <div class="about-wrapper">
+        <div class="page-title">
+            <h1 data-en="About Us" data-cn="关于我们">About Us</h1>
+            <p data-en="Learn more about Wuhu Vocational Technical University and our AI Assistant."
+               data-cn="了解更多关于芜湖职业技术大学和我们的AI助手。">
+                Learn more about Wuhu Vocational Technical University and our AI Assistant.
+            </p>
+        </div>
+
+        <!-- University info -->
+        <div class="info-section">
+            <img src="{{ uni.logo_url }}" alt="Logo"
+                 onerror="this.src='{{ url_for('static', filename='images/logo.png') }}'">
+            <div class="info-text">
+                <h2 data-en="Wuhu Vocational Technical University" data-cn="芜湖职业技术大学">Wuhu Vocational Technical University</h2>
+                <p data-en="Wuhu Vocational Technical University (WHIT) is a leading higher education institution in Anhui Province, China. Established with a rich history, we focus on cultivating high-quality technical and vocational talents. Our university offers a wide range of programs across engineering, logistics, IT, and business management."
+                   data-cn="芜湖职业技术大学是安徽省一所领先的高等教育机构。我们拥有悠久的历史，致力于培养高素质的技术和职业技能人才。我们提供涵盖工程、物流、IT和工商管理等领域的广泛课程。">
+                </p>
+                <p data-en="We are committed to innovation, international cooperation, and providing a modern, smart campus environment for our students."
+                   data-cn="我们致力于创新、国际合作，并为学生提供现代化、智能化的校园环境。">
+                </p>
+            </div>
+        </div>
+
+        <!-- Campuses -->
+        <h3 class="section-title" data-en="📍 Our Campuses" data-cn="📍 我们的校区">📍 Our Campuses</h3>
+        <div class="campus-grid">
+            <div class="campus-card">
+                <div class="campus-icon">📍</div>
+                <div>
+                    <h4 data-en="Wenjin Campus" data-cn="文津校区">Wenjin Campus</h4>
+                    <p data-en="No. 201, Wenjin West Road, Yijiang District, Wuhu City (Zip: 241003)"
+                       data-cn="安徽省芜湖市弋江区文津西路201号 (邮编: 241003)">
+                        No. 201, Wenjin West Road, Yijiang District, Wuhu City (Zip: 241003)
+                    </p>
+                </div>
+            </div>
+            <div class="campus-card">
+                <div class="campus-icon">📍</div>
+                <div>
+                    <h4 data-en="Yinhu Campus" data-cn="银湖校区">Yinhu Campus</h4>
+                    <p data-en="No. 62, Yinhu North Road, Wuhu City (Zip: 241006)"
+                       data-cn="安徽省芜湖市银湖北路62号 (邮编: 241006)">
+                        No. 62, Yinhu North Road, Wuhu City (Zip: 241006)
+                    </p>
+                </div>
+            </div>
+            <div class="campus-card">
+                <div class="campus-icon">📍</div>
+                <div>
+                    <h4 data-en="Baima Campus" data-cn="白马校区">Baima Campus</h4>
+                    <p data-en="Intersection of Changjiang South Road and Baima Mountain Road, Wuhu City (Zip: 241002)"
+                       data-cn="安徽省芜湖市长江南路与白马山路交汇处 (邮编: 241002)">
+                        Intersection of Changjiang South Road and Baima Mountain Road, Wuhu City (Zip: 241002)
+                    </p>
+                </div>
+            </div>
+            <div class="campus-card">
+                <div class="campus-icon">📍</div>
+                <div>
+                    <h4 data-en="Nanling Campus" data-cn="南陵校区">Nanling Campus</h4>
+                    <p data-en="No. 1, Longchi Road, Nanling County, Wuhu City (Zip: 241300)"
+                       data-cn="安徽省芜湖市南陵县龙池路1号 (邮编: 241300)">
+                        No. 1, Longchi Road, Nanling County, Wuhu City (Zip: 241300)
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Brain vs Hands animation -->
+        <div class="brain-section">
+            <h2 data-en="🧠 Brain vs 🤲 Hands" data-cn="🧠 智慧 vs 🤲 实践">🧠 Brain vs 🤲 Hands</h2>
+            <p data-en="Our AI combines advanced reasoning (Brain) with real tools (Hands) to give you accurate answers."
+               data-cn="我们的AI将先进推理（大脑）与真实工具（双手）相结合，为您提供准确的答案。">
+                Our AI combines advanced reasoning (Brain) with real tools (Hands) to give you accurate answers.
+            </p>
+
+            <div class="flow">
+                <div class="node">
+                    <div class="orb"></div>
+                    <h3 data-en="Brain" data-cn="大脑">Brain</h3>
+                    <p data-en="DeepSeek LLM · Reasoning" data-cn="DeepSeek 大模型 · 推理">DeepSeek LLM · Reasoning</p>
+                </div>
+                <div class="arrow-mid">
+                    <span data-en="thinking" data-cn="思考中">thinking</span>
+                    <div class="arrow-track"></div>
+                </div>
+                <div class="node">
+                    <span class="icon">🛠️</span>
+                    <h3 data-en="Hands" data-cn="双手">Hands</h3>
+                    <p data-en="Tools · Databases · APIs" data-cn="工具 · 数据库 · API">Tools · Databases · APIs</p>
+                    <div class="tools-mini">
+                        <div class="tool-chip">🔍 search_faq</div>
+                        <div class="tool-chip">📄 get_faq_by_id</div>
+                        <div class="tool-chip">💬 Chat history</div>
+                        <div class="tool-chip">📅 Campus calendar</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Website info -->
+        <h3 class="section-title" data-en="💻 About This Website" data-cn="💻 关于本网站">💻 About This Website</h3>
+        <div class="website-info">
+            <p data-en="This platform is an AI-powered Campus FAQ Assistant designed to help students, staff, and visitors get instant answers to their questions. It uses advanced Large Language Models (LLMs) and real-time database tools to provide accurate information."
+               data-cn="本平台是一个由AI驱动的校园FAQ助手，旨在帮助学生、教职工和访客即时获取问题的答案。它使用先进的大型语言模型（LLM）和实时数据库工具来提供准确的信息。">
+            </p>
+            <p data-en="Developed as a modern web application, this portal integrates bilingual support (English & Chinese) to ensure accessibility for everyone on campus."
+               data-cn="作为现代Web应用程序开发，本门户集成了双语支持（中英文），以确保校园内每个人都能无障碍使用。">
+            </p>
+            <div class="web-features">
+                <span class="web-feature-tag" data-en="🤖 AI-Powered Answers" data-cn="🤖 AI 驱动答案">🤖 AI-Powered Answers</span>
+                <span class="web-feature-tag" data-en="🌐 Bilingual (EN/CN)" data-cn="🌐 双语 (中英)">🌐 Bilingual (EN/CN)</span>
+                <span class="web-feature-tag" data-en="🎙️ Voice Input & Output" data-cn="🎙️ 语音输入输出">🎙️ Voice Input & Output</span>
+                <span class="web-feature-tag" data-en="📄 PDF Document Reader" data-cn="📄 PDF 文档阅读">📄 PDF Document Reader</span>
+                <span class="web-feature-tag" data-en="🔒 Secure Chat History" data-cn="🔒 安全聊天记录">🔒 Secure Chat History</span>
+                <span class="web-feature-tag" data-en="🎨 Dark & Light Mode" data-cn="🎨 深色/浅色模式">🎨 Dark & Light Mode</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
